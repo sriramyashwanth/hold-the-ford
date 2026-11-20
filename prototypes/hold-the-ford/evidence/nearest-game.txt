@@ -1,0 +1,1 @@
+Nearest game: Kingdom Rush; this one differs in its terrain hook: a river ford on the one road slows wading raiders, frost shrines whose pulse reaches the ford freeze the water to trap them, and bat-riders fly a straight line over the river that skips the ford entirely; towers go anywhere on open ground, not on fixed build spots, and there is no hero or barracks.

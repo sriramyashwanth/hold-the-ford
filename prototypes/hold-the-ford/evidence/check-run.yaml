@@ -1,0 +1,119 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/157.0.0.0"
+time: "2026-11-20 22:50:00"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: saturated 2.5D cartoon *(provisional)*: a green river valley seen at an angle, chunky rounded hills, a dirt road winding to a thatched village on the right, a blue river cutting across the middle with the pale shallow ford. Towers stubby and toylike with bold dark outlines; goblins small, sharp-eared, rust-red and mustard, readable silhouettes. Palette roles: grass and earth muted greens and ochres (ground), raiders warm red-orange (threat), towers wood and slate with team-blue banners (player), gold coins and frost-cyan shrines (accent). Shadows cool blue-green, lights warm. Detail on towers and raiders; background soft. Signature: wading raiders leave ripples and splashes at the ford, and frozen water goes crackled white. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "References: Kingdom Rush (towers beside a set path, chunky cartoon look), Bloons TD 6 (saturated readability). Not their art, names or characters."
+  - id: L3
+    result: pass
+    evidence: "index.html:569"
+    item: "View: 2.5D · Camera: angled top-down, about 50 degrees, with pan and zoom *(provisional)*"
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "One map: winding road, the river and its ford slowdown, open ground to build on, the village goal"
+  - id: F2
+    result: pass
+    evidence: "index.html:621"
+    item: "3 towers, each with 2 upgrades and sell-back for most of the cost: archer (fast, single target, hits flyers), stone-thrower (slow splash, cracks armour), frost shrine (slows; freezes the ford water)"
+  - id: F3
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "5 raider kinds plus a boss, each a different look and answer: goblin, wolf-rider (fast), brute (armoured), bat-rider (flies over), shaman (shields others), war-troll (boss)"
+  - id: F4
+    result: pass
+    evidence: "index.html:935"
+    item: "10 scripted waves with an entrance marker and horn before, a fanfare after, and an early-call button"
+  - id: F5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Gold from kills as flying coins; lives and wave count always on screen"
+  - id: F6
+    result: pass
+    evidence: "index.html:927"
+    item: "Range circle and price preview under the pointer; snap-and-thud placement"
+  - id: F7
+    result: pass
+    evidence: "index.html:1170"
+    item: "Win and lose screens with restart"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "The village sits on the right; a dirt road comes from the left forest across the ford."
+  - id: M2
+    result: pass
+    evidence: "index.html:1078"
+    item: "A glowing marker sits at the forest edge, and an arrow on the archer button pulses: 100 gold."
+  - id: M3
+    result: pass
+    evidence: "index.html:927"
+    item: "You click it, a range circle follows the pointer, and you drop an archer beside the ford with a thud."
+  - id: M4
+    result: pass
+    evidence: "index.html:1078"
+    item: "A second."
+  - id: M5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "The war horn sounds and wave 1, five plain goblins, wades in; they slow in the water, arrows thunk, coins fly into your counter."
+  - id: M6
+    result: pass
+    evidence: "index.html:672"
+    item: "The wave ends with a short fanfare; you can afford a stone-thrower, and wave 2 brings the first armoured goblin that shrugs off arrows until the rock lands."
+  - id: C1
+    result: pass
+    evidence: "index.html:773"
+    item: "First real trouble at wave 3-4: fast wolf-riders outrun archer aim and armoured brutes shrug off arrows, so one tower type is no longer enough."
+  - id: C2
+    result: pass
+    evidence: "config.js:1"
+    item: "Wave 6 brings bat-riders that fly over the river, skipping the ford's slowdown; a shaman in wave 8 shields those near him; wave 10 ends with a war-troll boss."
+  - id: C3
+    result: pass
+    evidence: "config.js:66"
+    item: "20 lives; each leak costs 1 (the troll costs 5)."
+  - id: C4
+    result: pass
+    evidence: "index.html:741"
+    item: "Lives at 0: game over, restart from wave 1 *(provisional)*."
+measures:
+  - id: step-time
+    value: 2.300
+    unit: ms
+    by: browser
+    detail: "mean 0.028 ms, slowest 2.300 ms, 404 steps"

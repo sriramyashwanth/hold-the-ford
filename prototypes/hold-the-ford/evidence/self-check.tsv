@@ -1,0 +1,57 @@
+time	2026-11-20 22:50:00
+keep	lines	0	pinned	0
+checklist	L1	pass	evidence/play.png	Look: saturated 2.5D cartoon *(provisional)*: a green river valley seen at an angle, chunky rounded hills, a dirt road winding to a thatched village on the right, a blue river cutting across the middle with the pale shallow ford. Towers stubby and toylike with bold dark outlines; goblins small, sharp-eared, rust-red and mustard, readable silhouettes. Palette roles: grass and earth muted greens and ochres (ground), raiders warm red-orange (threat), towers wood and slate with team-blue banners (player), gold coins and frost-cyan shrines (accent). Shadows cool blue-green, lights warm. Detail on towers and raiders; background soft. Signature: wading raiders leave ripples and splashes at the ford, and frozen water goes crackled white. Every figure drawn, no emoji, no plain circles.	angled green valley, rounded hills, road winding to thatched village on the right, blue river with pale ford, chunky outlined figures; ripples and ice at the ford drawn in code (index.html:944)
+checklist	L2	pass	evidence/figures.png	References: Kingdom Rush (towers beside a set path, chunky cartoon look), Bloons TD 6 (saturated readability). Not their art, names or characters.	towers beside a set path in a chunky outlined cartoon look; saturated readable palette; no names, art or characters taken
+checklist	L3	pass	index.html:569	View: 2.5D · Camera: angled top-down, about 50 degrees, with pan and zoom *(provisional)*	2.5D: ground plane squashed by TILT (index.html:202) with figures standing up; drag/arrow pan and wheel/+- zoom (index.html:577); shot is zoomed in
+checklist	F1	pass	evidence/play.png	One map: winding road, the river and its ford slowdown, open ground to build on, the village goal	one map, winding road, river with ford slowdown (index.html:725), open ground buildable (index.html:623), village at the road's end
+checklist	F2	pass	index.html:621	3 towers, each with 2 upgrades and sell-back for most of the cost: archer (fast, single target, hits flyers), stone-thrower (slow splash, cracks armour), frost shrine (slows; freezes the ford water)	3 towers, 2 upgrades each, sell for 70% (index.html:839); archer hits flyers, stone splash ignores armour (index.html:692), frost slows and freezes the ford (index.html:764)
+checklist	F3	pass	evidence/figures.png	5 raider kinds plus a boss, each a different look and answer: goblin, wolf-rider (fast), brute (armoured), bat-rider (flies over), shaman (shields others), war-troll (boss)	goblin, wolf-rider, brute, bat-rider, shaman, war-troll each with its own outline; ward (index.html:719), flight (index.html:728)
+checklist	F4	pass	index.html:935	10 scripted waves with an entrance marker and horn before, a fanfare after, and an early-call button	10 scripted waves in config.js WAVES; glowing entrance sign and next-wave panel, horn (index.html:661), fanfare (index.html:672), call-early button with bonus (index.html:646)
+checklist	F5	pass	evidence/play.png	Gold from kills as flying coins; lives and wave count always on screen	gold, lives and wave count in the top bar; kills pop coins that fly to the counter (index.html:687, index.html:1071)
+checklist	F6	pass	index.html:927	Range circle and price preview under the pointer; snap-and-thud placement	range circle under the pointer, green or red, price on the card; placement thud and dust (index.html:820)
+checklist	F7	pass	index.html:1170	Win and lose screens with restart	game over and victory cards with R, Enter or click to restart (index.html:1174)
+checklist	M1	pass	evidence/play.png	The village sits on the right; a dirt road comes from the left forest across the ford.	village on the right, road from the left forest across the ford
+checklist	M2	pass	index.html:1078	A glowing marker sits at the forest edge, and an arrow on the archer button pulses: 100 gold.	glowing sign at the forest edge (index.html:935), pulsing arrow over the archer card, 100 start gold (config.js start_gold)
+checklist	M3	pass	index.html:927	You click it, a range circle follows the pointer, and you drop an archer beside the ford with a thud.	ghost tower and range circle follow the pointer; placing thuds (index.html:820)
+checklist	M4	pass	index.html:1078	A second.	the hint asks for a second archer while gold allows
+checklist	M5	pass	evidence/play.png	The war horn sounds and wave 1, five plain goblins, wades in; they slow in the water, arrows thunk, coins fly into your counter.	horn on wave 1 (5 goblins in config.js WAVES), wading slow (index.html:725), arrows (index.html:746), coins fly (index.html:687)
+checklist	M6	pass	index.html:672	The wave ends with a short fanfare; you can afford a stone-thrower, and wave 2 brings the first armoured goblin that shrugs off arrows until the rock lands.	fanfare and +45 bonus; 2 archers then 35 bounty + 45 = 80 = stone price; wave 2 has a brute with armour 6 that arrows barely hurt (index.html:692)
+checklist	C1	pass	index.html:773	First real trouble at wave 3-4: fast wolf-riders outrun archer aim and armoured brutes shrug off arrows, so one tower type is no longer enough.	wolves and brutes arrive in waves 3-4; arrows fly to where the target stood, so a dry, unslowed wolf (115/s) outruns them at range while goblins are hit; stones miss wolves too; brutes need stones
+checklist	C2	pass	config.js:1	Wave 6 brings bat-riders that fly over the river, skipping the ford's slowdown; a shaman in wave 8 shields those near him; wave 10 ends with a war-troll boss.	bats in wave 6 fly a straight line over the river (index.html:728); shaman in wave 8 wards (index.html:719); troll ends wave 10
+checklist	C3	pass	config.js:66	20 lives; each leak costs 1 (the troll costs 5).	20 lives; every raider costs 1, the troll 5 (index.html:735)
+checklist	C4	pass	index.html:741	Lives at 0: game over, restart from wave 1 *(provisional)*.	lives at 0 goes to game over; restart resets to wave 1 (index.html:637)
+browser	HeadlessChrome/157.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	bold 19px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+digits	log	18px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+digits	log	bold 22px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+digits	log	bold 20px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+digits	log	bold 17px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+digits	log	bold 16px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+digits	log	bold 15px "Trebuchet MS", "Segoe UI", Verdana, sans-serif	tabular	0
+measure	step-time	play	0.028	2.300	404
+lane	play	stop	6.7	548
+uncaught	play	0
+text	play	canvas	50,15,87,31	31.5	12.81	inside	100
+text	play	canvas	177,15,202,31	31.5	12.17	inside	20
+text	play	canvas	249,17,361,31	27.0	12.55	inside	Wave 1 / 10
+text	play	canvas	780,17,827,33	22.5	15.23	inside	x1 (F)
+text	play	canvas	977,17,1150,30	22.5	12.55	inside	Wave 1: 5 raiders left
+text	play	canvas	77,650,130,662	21.0	15.99	inside	Archer
+text	play	canvas	99,675,117,686	21.0	12.81	inside	50
+text	play	canvas	177,674,198,688	21.0	9.70	inside	[1]
+text	play	canvas	78,694,176,707	19.5	6.30	inside	Fast; hits flyers
+text	play	canvas	282,650,392,662	21.0	15.99	inside	Stone-thrower
+text	play	canvas	302,675,321,686	21.0	12.81	inside	80
+text	play	canvas	381,674,402,688	21.0	9.70	inside	[2]
+text	play	canvas	282,694,388,707	19.5	6.30	inside	Splash vs armour
+text	play	canvas	486,650,577,662	21.0	15.99	inside	Frost Shrine
+text	play	canvas	506,675,524,686	21.0	12.81	inside	75
+text	play	canvas	585,674,606,688	21.0	9.70	inside	[3]
+text	play	canvas	486,694,609,706	19.5	6.30	inside	Slows; ices the ford
+text	play	canvas	640,655,1044,669	21.0	8.27	inside	Drag or arrows: pan  ·  Wheel: zoom  ·  P: pause  ·  M: mute
+text	play	canvas	640,681,868,695	21.0	5.34	inside	Click a tower to upgrade or sell it
+screen	play	drawn
+shot	play	prototypes/hold-the-ford/evidence/play.png
+responds	changed	4
