@@ -1,0 +1,118 @@
+using UnityEngine;
+
+namespace HoldTheFord.Game.Visual
+{
+    /// <summary>
+    /// Shared look helpers: flat-coloured matte parts (design/game-brief.md, "Look").
+    /// Port of src/game/visual/toon.gd. Materials are copies of base materials
+    /// held in the scene, so the shaders ship with the build.
+    /// Not ported yet: the inverted-hull outline pass (needs a URP outline shader).
+    /// </summary>
+    public sealed class Toon
+    {
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
+        private static readonly int Cull = Shader.PropertyToID("_Cull");
+
+        private readonly Material _lit;
+        private readonly Material _unlit;
+        private Mesh _cube;
+        private Mesh _sphere;
+
+        /// <summary>
+        /// Creates the helper from a URP Simple Lit base (<paramref name="lit"/>) and a
+        /// URP Unlit base (<paramref name="unlit"/>).
+        /// </summary>
+        public Toon(Material lit, Material unlit)
+        {
+            _lit = lit;
+            _unlit = unlit;
+        }
+
+        /// <summary>A matte lit material of <paramref name="color"/>.</summary>
+        public Material Matte(Color color, bool doubleSided = false)
+        {
+            var mat = new Material(_lit);
+            mat.SetColor(BaseColor, color);
+            mat.SetFloat(Smoothness, 0.1f);
+            if (doubleSided)
+                mat.SetFloat(Cull, 0f);
+            return mat;
+        }
+
+        /// <summary>An unlit material of <paramref name="color"/>, for glows and markers.</summary>
+        public Material Flat(Color color)
+        {
+            var mat = new Material(_unlit);
+            mat.SetColor(BaseColor, color);
+            return mat;
+        }
+
+        /// <summary>Unity's unit cube mesh (1 m each side).</summary>
+        public Mesh Cube => _cube ??= PrimitiveMesh(PrimitiveType.Cube);
+
+        /// <summary>Unity's unit sphere mesh (1 m across).</summary>
+        public Mesh Sphere => _sphere ??= PrimitiveMesh(PrimitiveType.Sphere);
+
+        /// <summary>
+        /// Adds a part of <paramref name="mesh"/> coloured <paramref name="color"/> under
+        /// <paramref name="parent"/> at local <paramref name="position"/>, scaled by
+        /// <paramref name="scale"/>, and returns it.
+        /// </summary>
+        public GameObject Part(Transform parent, string name, Mesh mesh, Color color, Vector3 position, Vector3 scale,
+            bool castShadows = true)
+        {
+            return Part(parent, name, mesh, Matte(color), position, scale, castShadows);
+        }
+
+        /// <summary>As <see cref="Part(Transform,string,Mesh,Color,Vector3,Vector3,bool)"/>, with a given material.</summary>
+        public GameObject Part(Transform parent, string name, Mesh mesh, Material material, Vector3 position, Vector3 scale,
+            bool castShadows = true)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = castShadows
+                ? UnityEngine.Rendering.ShadowCastingMode.On
+                : UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        /// <summary>A box part: Unity's cube scaled to <paramref name="size"/>.</summary>
+        public GameObject Box(Transform parent, string name, Vector3 size, Color color, Vector3 position, bool castShadows = true)
+        {
+            return Part(parent, name, Cube, color, position, size, castShadows);
+        }
+
+        /// <summary>Lightens <paramref name="color"/> toward white by <paramref name="amount"/> (Godot's lightened()).</summary>
+        public static Color Lightened(Color color, float amount)
+        {
+            var c = Color.Lerp(color, Color.white, amount);
+            c.a = color.a;
+            return c;
+        }
+
+        /// <summary>Darkens <paramref name="color"/> toward black by <paramref name="amount"/> (Godot's darkened()).</summary>
+        public static Color Darkened(Color color, float amount)
+        {
+            var c = Color.Lerp(color, Color.black, amount);
+            c.a = color.a;
+            return c;
+        }
+
+        private static Mesh PrimitiveMesh(PrimitiveType type)
+        {
+            var temp = GameObject.CreatePrimitive(type);
+            var mesh = temp.GetComponent<MeshFilter>().sharedMesh;
+            if (Application.isPlaying)
+                Object.Destroy(temp);
+            else
+                Object.DestroyImmediate(temp);
+            return mesh;
+        }
+    }
+}

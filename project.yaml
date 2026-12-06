@@ -50,10 +50,7 @@ naming:
   scenes: PascalCase
 
 commands:
-  # TODO: build target not chosen yet. Set build via /project-settings, e.g.
-  #   -buildTarget Win64 -buildWindows64Player Builds/Win64/HoldTheFord.exe
-  # run launches that player build, so it waits on build.
-  build: "[TO BE CONFIGURED]"
+  build: '"D:/Unity project files/6000.3.24f1/Editor/Unity.exe" -batchmode -quit -projectPath . -buildTarget Win64 -buildWindows64Player Builds/Win64/HoldTheFord.exe -logFile -'
   test: '"D:/Unity project files/6000.3.24f1/Editor/Unity.exe" -batchmode -runTests -projectPath . -testPlatform EditMode -testResults test-results/editmode.xml'
-  run: "[TO BE CONFIGURED]"
+  run: "Builds/Win64/HoldTheFord.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0"
   smoke: '"D:/Unity project files/6000.3.24f1/Editor/Unity.exe" -batchmode -quit -projectPath . -logFile -'

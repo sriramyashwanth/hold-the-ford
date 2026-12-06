@@ -1,7 +1,9 @@
 {
     "name": "HoldTheFord",
     "rootNamespace": "HoldTheFord",
-    "references": [],
+    "references": [
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

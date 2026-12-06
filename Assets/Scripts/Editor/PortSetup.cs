@@ -82,6 +82,79 @@ namespace HoldTheFord.Editor
                       $"{parsed.Groups.Count} wave groups -> {TuningAssetPath}");
         }
 
+        /// <summary>The URP Simple Lit base every matte part copies.</summary>
+        public const string LitBasePath = "Assets/Materials/ToonLit.mat";
+        /// <summary>The URP Unlit base for glows and markers.</summary>
+        public const string UnlitBasePath = "Assets/Materials/ToonUnlit.mat";
+        /// <summary>The game scene.</summary>
+        public const string MainScenePath = "Assets/Scenes/Main.unity";
+
+        /// <summary>Creates the two base materials if they are missing.</summary>
+        [MenuItem("Hold the Ford/Create Base Materials")]
+        public static void CreateBaseMaterials()
+        {
+            EnsureFolder("Assets/Materials");
+            CreateMaterial(LitBasePath, "Universal Render Pipeline/Simple Lit");
+            CreateMaterial(UnlitBasePath, "Universal Render Pipeline/Unlit");
+        }
+
+        /// <summary>
+        /// Creates Assets/Scenes/Main.unity with a FordGame wired to the tuning and
+        /// base materials, and makes it the only scene in the build. An existing
+        /// scene is kept; only its empty FordGame references are filled, so edits
+        /// made in the editor survive a re-run. The saved scene is read back, and any
+        /// reference still empty fails the step.
+        /// </summary>
+        [MenuItem("Hold the Ford/Create Main Scene")]
+        public static void CreateMainScene()
+        {
+            EnsureFolder("Assets/Scenes");
+            var exists = File.Exists(MainScenePath);
+            // Open or create the scene FIRST: a Single-mode scene change can unload
+            // assets loaded before it, which leaves a dead reference that saves as empty.
+            var scene = exists
+                ? UnityEditor.SceneManagement.EditorSceneManager.OpenScene(MainScenePath,
+                    UnityEditor.SceneManagement.OpenSceneMode.Single)
+                : UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+                    UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                    UnityEditor.SceneManagement.NewSceneMode.Single);
+
+            var game = UnityEngine.Object.FindFirstObjectByType<HoldTheFord.Game.FordGame>();
+            if (game == null)
+                game = new GameObject("FordGame").AddComponent<HoldTheFord.Game.FordGame>();
+
+            var so = new SerializedObject(game);
+            FillIfEmpty(so, "tuning", Require<FordTuning>(TuningAssetPath));
+            FillIfEmpty(so, "litBase", Require<Material>(LitBasePath));
+            FillIfEmpty(so, "unlitBase", Require<Material>(UnlitBasePath));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, MainScenePath))
+                throw new InvalidOperationException($"could not save {MainScenePath}");
+
+            // Read back what was saved: an empty reference here means the scene will not run.
+            var reopened = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(MainScenePath,
+                UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var saved = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<HoldTheFord.Game.FordGame>());
+            foreach (var name in new[] { "tuning", "litBase", "unlitBase" })
+            {
+                if (saved.FindProperty(name).objectReferenceValue == null)
+                    throw new InvalidOperationException($"{MainScenePath}: FordGame.{name} is empty after saving");
+            }
+            Debug.Log($"[PortSetup] scene {(exists ? "checked" : "created")}, references verified: {reopened.path}");
+
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };
+            PlayerSettings.productName = "Hold the Ford";
+            Debug.Log($"[PortSetup] build scenes: {MainScenePath}");
+        }
+
+        private static void FillIfEmpty(SerializedObject so, string property, UnityEngine.Object value)
+        {
+            var p = so.FindProperty(property)
+                    ?? throw new InvalidOperationException($"FordGame has no serialized field '{property}'");
+            if (p.objectReferenceValue == null)
+                p.objectReferenceValue = value;
+        }
+
         /// <summary>Runs every setup step; for batch mode. Exits 0 on success, 1 on any failure.</summary>
         public static void RunAllBatch()
         {
@@ -89,6 +162,8 @@ namespace HoldTheFord.Editor
             {
                 SetUpUrp();
                 ImportTuning();
+                CreateBaseMaterials();
+                CreateMainScene();
                 EditorApplication.Exit(0);
             }
             catch (Exception e)
@@ -96,6 +171,28 @@ namespace HoldTheFord.Editor
                 Debug.LogError($"[PortSetup] FAILED: {e}");
                 EditorApplication.Exit(1);
             }
+        }
+
+        private static void CreateMaterial(string path, string shaderName)
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null)
+            {
+                Debug.Log($"[PortSetup] material already exists: {path}");
+                return;
+            }
+            var shader = Shader.Find(shaderName);
+            if (shader == null)
+                throw new InvalidOperationException($"shader not found: {shaderName}");
+            AssetDatabase.CreateAsset(new Material(shader), path);
+            Debug.Log($"[PortSetup] material created: {path} ({shaderName})");
+        }
+
+        private static T Require<T>(string path) where T : UnityEngine.Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+                throw new InvalidOperationException($"missing {typeof(T).Name} at {path}; run the earlier setup steps first");
+            return asset;
         }
 
         private static void EnsureFolder(string path)
