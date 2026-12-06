@@ -26,6 +26,25 @@ namespace HoldTheFord.Editor
         public const string TuningAssetPath = "Assets/Data/FordTuning.asset";
 
         /// <summary>
+        /// Switches the project to Linear colour space, as Godot renders. A project
+        /// made with -createProject starts in Gamma, which lit everything about
+        /// 1.6x too bright against the Godot screenshots (grass 235 green vs 186).
+        /// </summary>
+        [MenuItem("Hold the Ford/Use Linear Colour Space")]
+        public static void UseLinearColorSpace()
+        {
+            if (PlayerSettings.colorSpace == ColorSpace.Linear)
+            {
+                Debug.Log("[PortSetup] colour space already Linear");
+                return;
+            }
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            if (PlayerSettings.colorSpace != ColorSpace.Linear)
+                throw new InvalidOperationException("could not switch the colour space to Linear");
+            Debug.Log("[PortSetup] colour space switched to Linear");
+        }
+
+        /// <summary>
         /// Creates a URP asset with the Universal Renderer and makes it the default
         /// render pipeline. Leaves an already-assigned URP asset alone.
         /// </summary>
@@ -160,6 +179,7 @@ namespace HoldTheFord.Editor
         {
             try
             {
+                UseLinearColorSpace();
                 SetUpUrp();
                 ImportTuning();
                 CreateBaseMaterials();

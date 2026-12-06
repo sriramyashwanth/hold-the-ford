@@ -127,8 +127,16 @@ namespace HoldTheFord.Systems.Waves
             return spawns;
         }
 
-        /// <summary>Raider hp multiplier for <paramref name="wave"/>: 1.0 at wave 1, growing linearly.</summary>
-        public float HpMultiplier(int wave) => 1f + _hpGrowth * Math.Max(wave - 1, 0);
+        /// <summary>
+        /// Raider hp multiplier for <paramref name="wave"/>: 1.0 at wave 1, growing linearly.
+        /// Double precision, as GDScript floats are, so a halfway product rounds as in
+        /// Godot whatever precision the runtime keeps float intermediates at (strict
+        /// 32-bit maths puts a wave-2 goblin at growth 0.05 at 31 hp, Godot at 32).
+        /// Not bit-exact for every value: the growth itself is a 32-bit float field,
+        /// so at growth 0.15 a halfway product can still land 1 hp from Godot's.
+        /// With the shipped growth (0.07) every kind and wave matches Godot.
+        /// </summary>
+        public double HpMultiplier(int wave) => 1.0 + (double)_hpGrowth * Math.Max(wave - 1, 0);
 
         /// <summary>Gold paid for clearing <paramref name="wave"/>.</summary>
         public int ClearBonus(int wave) => _bonusBase + _bonusPer * wave;

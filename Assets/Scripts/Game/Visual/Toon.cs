@@ -29,22 +29,33 @@ namespace HoldTheFord.Game.Visual
             _unlit = unlit;
         }
 
-        /// <summary>A matte lit material of <paramref name="color"/>.</summary>
+        private readonly System.Collections.Generic.Dictionary<(Color, bool, bool), Material> _cache =
+            new System.Collections.Generic.Dictionary<(Color, bool, bool), Material>();
+
+        /// <summary>A matte lit material of <paramref name="color"/>, shared by every part of that colour.</summary>
         public Material Matte(Color color, bool doubleSided = false)
         {
+            var key = (color, true, doubleSided);
+            if (_cache.TryGetValue(key, out var cached))
+                return cached;
             var mat = new Material(_lit);
             mat.SetColor(BaseColor, color);
             mat.SetFloat(Smoothness, 0.1f);
             if (doubleSided)
                 mat.SetFloat(Cull, 0f);
+            _cache[key] = mat;
             return mat;
         }
 
-        /// <summary>An unlit material of <paramref name="color"/>, for glows and markers.</summary>
+        /// <summary>An unlit material of <paramref name="color"/>, for glows and markers; shared per colour.</summary>
         public Material Flat(Color color)
         {
+            var key = (color, false, false);
+            if (_cache.TryGetValue(key, out var cached))
+                return cached;
             var mat = new Material(_unlit);
             mat.SetColor(BaseColor, color);
+            _cache[key] = mat;
             return mat;
         }
 
@@ -53,6 +64,11 @@ namespace HoldTheFord.Game.Visual
 
         /// <summary>Unity's unit sphere mesh (1 m across).</summary>
         public Mesh Sphere => _sphere ??= PrimitiveMesh(PrimitiveType.Sphere);
+
+        /// <summary>Unity's capsule mesh (2 m tall, 1 m across).</summary>
+        public Mesh Capsule => _capsule ??= PrimitiveMesh(PrimitiveType.Capsule);
+
+        private Mesh _capsule;
 
         /// <summary>
         /// Adds a part of <paramref name="mesh"/> coloured <paramref name="color"/> under
