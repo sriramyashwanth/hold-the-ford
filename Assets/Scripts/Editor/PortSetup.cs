@@ -125,9 +125,11 @@ namespace HoldTheFord.Editor
         public static void CreateHudPanel()
         {
             EnsureFolder("Assets/UI");
+            // The theme imports Unity's default runtime theme and the HUD button styles (Assets/UI/HudButtons.uss).
             if (!File.Exists(HudThemePath))
             {
-                File.WriteAllText(HudThemePath, "@import url(\"unity-theme://default\");\n");
+                File.WriteAllText(HudThemePath,
+                    "@import url(\"unity-theme://default\");\n@import url(\"HudButtons.uss\");\n");
                 AssetDatabase.ImportAsset(HudThemePath);
             }
             var theme = Require<UnityEngine.UIElements.ThemeStyleSheet>(HudThemePath);

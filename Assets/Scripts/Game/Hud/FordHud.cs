@@ -15,7 +15,8 @@ namespace HoldTheFord.Game.Hud
     public sealed class FordHud : MonoBehaviour
     {
         private static readonly Color PanelBg = new Color(0.1f, 0.12f, 0.16f, 0.82f);
-        private static readonly Color ButtonBg = new Color(0.2f, 0.21f, 0.25f, 0.95f);
+        /// <summary>USS class of every HUD button: colours and hover in Assets/UI/HudButtons.uss.</summary>
+        public const string ButtonClass = "hud-button";
         private static readonly Color GoldColor = new Color(1f, 0.84f, 0.3f);
         private static readonly Color LivesColor = new Color(1f, 0.55f, 0.5f);
         private static readonly Color WaveColor = new Color(0.75f, 0.88f, 1f);
@@ -199,6 +200,19 @@ namespace HoldTheFord.Game.Hud
             return picked != null && picked != _root;
         }
 
+        /// <summary>
+        /// The screen position (pixels, origin bottom-left) of the centre of bottom-bar
+        /// button <paramref name="index"/>: 0-2 the towers, 3 start wave. For the
+        /// --hover screenshot option.
+        /// </summary>
+        public Vector2 BarButtonScreenCentre(int index)
+        {
+            var button = index < 3 ? _towers[index] : _start;
+            var centre = button.worldBound.center;
+            var scale = Screen.width / Mathf.Max(_root.worldBound.width, 1f);
+            return new Vector2(centre.x * scale, Screen.height - centre.y * scale);
+        }
+
         private void Update()
         {
             if (_messageAge > MessageHold + MessageFade)
@@ -240,10 +254,9 @@ namespace HoldTheFord.Game.Hud
             Text(button, new Color(0.92f, 0.92f, 0.95f), 22);
             button.style.minWidth = 200;
             button.style.height = 52;
-            button.style.backgroundColor = ButtonBg;
-            foreach (var side in new[] { 0, 1, 2, 3 })
-                SetBorder(button, side, 0f);
-            Round(button, 6);
+            // Background, border and hover come from the stylesheet: an inline
+            // background would override the :hover rule.
+            button.AddToClassList(ButtonClass);
             button.style.marginLeft = parent.userData is float gap && parent.childCount > 0 ? gap : 0;
             button.style.marginRight = 0;
             button.style.marginTop = 0;
@@ -295,15 +308,5 @@ namespace HoldTheFord.Game.Hud
             element.style.borderBottomRightRadius = radius;
         }
 
-        private static void SetBorder(VisualElement element, int side, float width)
-        {
-            switch (side)
-            {
-                case 0: element.style.borderLeftWidth = width; break;
-                case 1: element.style.borderRightWidth = width; break;
-                case 2: element.style.borderTopWidth = width; break;
-                default: element.style.borderBottomWidth = width; break;
-            }
-        }
     }
 }

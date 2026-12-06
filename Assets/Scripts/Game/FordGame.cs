@@ -42,6 +42,7 @@ namespace HoldTheFord.Game
     ///   --wave=&lt;n&gt;     start at wave n
     ///   --preview=&lt;1|2|3&gt; start placing that tower, its ghost by the ford (for screenshots)
     ///   --freeze=&lt;s&gt;     freeze the ford for s seconds at the start (for screenshots of the ice)
+    ///   --hover=&lt;1-4&gt;    hold a simulated pointer over that bottom-bar button (for screenshots)
     /// </summary>
     public sealed class FordGame : MonoBehaviour
     {
@@ -95,6 +96,7 @@ namespace HoldTheFord.Game
         private Toon _toon;
         private Transform _raiderRoot;
         private Transform _effectRoot;
+        private int _debugHover = -1;
 
         private void Awake()
         {
@@ -298,6 +300,12 @@ namespace HoldTheFord.Game
 
         private void LateUpdate()
         {
+            // --hover: queue a mouse position over the button every frame, through the
+            // Input System, so the HUD sees a hover without the real cursor moving.
+            if (_debugHover >= 0 && Mouse.current != null)
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(Mouse.current,
+                    new UnityEngine.InputSystem.LowLevel.MouseState { position = Hud.BarButtonScreenCentre(_debugHover) });
+
             // The price floats above the placement ghost, as Godot's Label3D did.
             if (Placer.Active)
                 Hud.ShowPrice(Placer.CostOf(Placer.Kind), Placer.Affordable, Placer.Spot + Vector3.up * 3f, CameraRig.Camera);
@@ -351,6 +359,8 @@ namespace HoldTheFord.Game
                     demo = true;
                 else if (arg.StartsWith("--preview=") && int.TryParse(arg.Substring(10), out var p))
                     preview = Mathf.Clamp(p, 1, 3);
+                else if (arg.StartsWith("--hover=") && int.TryParse(arg.Substring(8), out var h))
+                    _debugHover = Mathf.Clamp(h, 1, 4) - 1;
                 else if (arg.StartsWith("--freeze=") &&
                          float.TryParse(arg.Substring(9), NumberStyles.Float, CultureInfo.InvariantCulture, out var freeze))
                     Map.IceState.Freeze(Mathf.Max(freeze, 0f));
