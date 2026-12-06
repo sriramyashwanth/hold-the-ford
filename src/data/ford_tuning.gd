@@ -59,6 +59,29 @@ extends Resource
 ## Lives lost when one reaches the village.
 @export var goblin_lives_cost := 1
 
+@export_group("Wolf-rider")
+@export var wolf_hp := 28
+@export var wolf_armor := 0
+## Running speed in metres per second: fast enough to outrun a stone.
+@export var wolf_speed := 2.3
+@export var wolf_bounty := 8
+@export var wolf_lives_cost := 1
+
+@export_group("Armoured brute")
+@export var brute_hp := 120
+## Arrows lose this much damage per hit; stones ignore it.
+@export var brute_armor := 6
+@export var brute_speed := 0.72
+@export var brute_bounty := 15
+@export var brute_lives_cost := 1
+
+@export_group("Raider hints")
+## Shown the first time each raider kind appears, keyed by kind.
+@export var raider_hints := {
+	"wolf": "Wolf-riders! Fast: stones land where they were. Arrows and frost catch them.",
+	"brute": "Armoured brute! Arrows barely scratch it. Stones crack armour.",
+}
+
 @export_group("Ford")
 ## Speed multiplier while wading the ford.
 @export var ford_slow := 0.55
@@ -66,10 +89,10 @@ extends Resource
 @export var ford_frozen_slow := 0.25
 
 @export_group("Waves")
-## Goblins per wave, in order.
-@export var wave_sizes := PackedInt32Array([5, 8, 12])
-## Seconds between spawns, per wave.
-@export var wave_gaps := PackedFloat32Array([1.5, 1.2, 1.0])
+## The scripted waves as spawn groups, run in turn within a wave. Each group:
+## wave, kind ("goblin", "wolf", "brute"), count, gap (seconds between
+## spawns), wait (seconds of pause before the group). See WavePlan.
+@export var wave_groups: Array = []
 ## Raider hp growth per wave after the first (0.07 = +7%).
 @export var wave_hp_growth := 0.07
 ## Gold for clearing a wave: base + per * wave number.
@@ -90,3 +113,17 @@ extends Resource
 @export var zoom_max := 32.0
 ## Camera pitch in degrees below the horizon (design/game-brief.md: about 50).
 @export var camera_pitch := 50.0
+
+
+## The stats of raider [param kind] as a Dictionary: hp, armor, speed,
+## bounty, lives_cost. Unknown kinds get the goblin's.
+func raider_stats(kind: String) -> Dictionary:
+	match kind:
+		"wolf":
+			return { "hp": wolf_hp, "armor": wolf_armor, "speed": wolf_speed,
+					"bounty": wolf_bounty, "lives_cost": wolf_lives_cost }
+		"brute":
+			return { "hp": brute_hp, "armor": brute_armor, "speed": brute_speed,
+					"bounty": brute_bounty, "lives_cost": brute_lives_cost }
+	return { "hp": goblin_hp, "armor": goblin_armor, "speed": goblin_speed,
+			"bounty": goblin_bounty, "lives_cost": goblin_lives_cost }

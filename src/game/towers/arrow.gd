@@ -4,14 +4,14 @@ extends Node3D
 ## deals its damage on arrival; if the target dies first it flies to where the
 ## target was and vanishes.
 
-var _target: Goblin
+var _target: Raider
 var _damage := 0.0
 var _speed := 1.0
 var _aim := Vector3.ZERO
 
 
 ## Injects the target, the damage dealt on hit and the flight speed (m/s).
-func setup(target: Goblin, damage: float, speed: float) -> void:
+func setup(target: Raider, damage: float, speed: float) -> void:
 	_target = target
 	_damage = damage
 	_speed = speed

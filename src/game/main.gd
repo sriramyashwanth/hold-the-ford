@@ -1,6 +1,6 @@
 extends Node3D
 ## Hold the Ford — first playable: one map, archer, stone-thrower and frost shrine towers,
-## three goblin waves,
+## five waves of goblins, wolf-riders and armoured brutes,
 ## gold and lives, win and lose (design/game-brief.md, "Core loop" and
 ## "Goal & fail state"). Builds the scene and wires the systems together.
 ##
@@ -19,8 +19,9 @@ extends Node3D
 ## assets/data/ford_tuning.tres.
 ##
 ## Debug run options, after `--` on the command line:
-##   --demo            place one tower of each kind and start wave 1 by itself
+##   --demo            place one tower of each kind and start the first wave by itself
 ##   --speed=<x>       game speed multiplier
+##   --wave=<n>        start at wave n (the demo starts it by itself)
 ##   --shots=<dir>     save screenshots to <dir> during the demo, then quit
 
 enum State { BUILD, WAVE, WON, LOST }
@@ -41,8 +42,9 @@ var _hud: Hud
 var _raiders: Node3D
 var _towers: Node3D
 var _effects: Node3D
-var _to_spawn := 0
-var _spawn_timer := 0.0
+var _spawns: Array[Dictionary] = []
+var _wave_time := 0.0
+var _kinds_seen := {}
 
 
 func _ready() -> void:
@@ -50,7 +52,7 @@ func _ready() -> void:
 		tuning = load(TUNING_PATH) as FordTuning
 	_purse = GoldPurse.new(tuning.start_gold)
 	_lives = VillageLives.new(tuning.starting_lives)
-	_plan = WavePlan.new(tuning.wave_sizes, tuning.wave_gaps, tuning.wave_hp_growth,
+	_plan = WavePlan.new(tuning.wave_groups, tuning.wave_hp_growth,
 			tuning.wave_bonus_base, tuning.wave_bonus_per)
 
 	_build_environment()
@@ -92,13 +94,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _state != State.WAVE:
 		return
-	if _to_spawn > 0:
-		_spawn_timer -= delta
-		if _spawn_timer <= 0.0:
-			_spawn_goblin()
-			_to_spawn -= 1
-			_spawn_timer = _plan.gap_of(_plan.current_wave)
-	elif _alive_raiders() == 0:
+	_wave_time += delta
+	while not _spawns.is_empty() and float(_spawns[0]["time"]) <= _wave_time:
+		_spawn_raider(String(_spawns.pop_front()["kind"]))
+	if _spawns.is_empty() and _alive_raiders() == 0:
 		_wave_cleared()
 
 
@@ -124,29 +123,32 @@ func _start_wave() -> void:
 	if _state != State.BUILD or not _plan.has_next_wave():
 		return
 	var wave := _plan.start_next_wave()
-	_to_spawn = _plan.size_of(wave)
-	_spawn_timer = 0.0
+	_spawns = _plan.schedule(wave)
+	_wave_time = 0.0
 	_state = State.WAVE
 	_hud.set_wave(wave, _plan.wave_count())
 	_hud.set_start_enabled(false)
 	_hud.show_message(tr("Wave %d: the war horn sounds!") % wave)
 
 
-func _spawn_goblin() -> void:
-	var goblin := Goblin.new()
-	var hp := roundi(tuning.goblin_hp * _plan.hp_multiplier(_plan.current_wave))
-	goblin.setup(_map.road_curve, _map, hp, tuning.goblin_speed, tuning.goblin_bounty,
-			tuning.goblin_lives_cost, tuning.ford_slow, tuning.ford_frozen_slow,
-			tuning.goblin_armor)
-	goblin.died.connect(_on_goblin_died)
-	goblin.leaked.connect(_on_goblin_leaked)
-	_raiders.add_child(goblin)
+func _spawn_raider(kind: String) -> void:
+	var raider := Raider.new()
+	raider.setup(kind, tuning.raider_stats(kind), _map.road_curve, _map, tuning.ford_slow,
+			tuning.ford_frozen_slow, _plan.hp_multiplier(_plan.current_wave))
+	raider.died.connect(_on_raider_died)
+	raider.leaked.connect(_on_raider_leaked)
+	_raiders.add_child(raider)
+	# The first time a new kind shows up, say how to beat it.
+	if not _kinds_seen.has(kind):
+		_kinds_seen[kind] = true
+		if tuning.raider_hints.has(kind):
+			_hud.show_message(tr(String(tuning.raider_hints[kind])))
 
 
 func _alive_raiders() -> int:
 	var count := 0
 	for child: Node in _raiders.get_children():
-		var raider := child as Goblin
+		var raider := child as Raider
 		if raider != null and raider.alive:
 			count += 1
 	return count
@@ -166,12 +168,12 @@ func _wave_cleared() -> void:
 		_hud.show_end(true, tr("The ford holds! %d lives left") % _lives.current)
 
 
-func _on_goblin_died(goblin: Goblin) -> void:
-	_purse.earn(goblin.bounty)
+func _on_raider_died(raider: Raider) -> void:
+	_purse.earn(raider.bounty)
 
 
-func _on_goblin_leaked(goblin: Goblin) -> void:
-	_lives.leak(goblin.lives_cost)
+func _on_raider_leaked(raider: Raider) -> void:
+	_lives.leak(raider.lives_cost)
 
 
 func _on_village_fallen() -> void:
@@ -234,16 +236,22 @@ func _build_environment() -> void:
 func _run_debug_options() -> void:
 	var args := OS.get_cmdline_user_args()
 	var shots_dir := ""
+	var start_wave := 1
 	for arg: String in args:
 		if arg.begins_with("--speed="):
 			Engine.time_scale = maxf(arg.get_slice("=", 1).to_float(), 0.1)
 		elif arg.begins_with("--shots="):
 			shots_dir = arg.get_slice("=", 1)
+		elif arg.begins_with("--wave="):
+			start_wave = clampi(arg.get_slice("=", 1).to_int(), 1, _plan.wave_count())
+	if start_wave > 1:
+		_plan.skip_to(start_wave)
+		_hud.set_wave(start_wave - 1, _plan.wave_count())
 	if "--demo" in args:
-		_run_demo(shots_dir)
+		_run_demo(shots_dir, start_wave)
 
 
-func _run_demo(shots_dir: String) -> void:
+func _run_demo(shots_dir: String, wave: int) -> void:
 	# One spot per tower: a frost shrine beside the ford (close enough to
 	# freeze it), a stone-thrower up the road, an archer past the river.
 	var plan: Array = [
@@ -258,17 +266,12 @@ func _run_demo(shots_dir: String) -> void:
 	for step: Array in plan:
 		needed += _placer.cost_of(step[0])
 	_purse.earn(needed - _purse.current)
-	_placer.begin(TowerPlacer.Kind.FROST)
-	_placer.preview_at(plan[0][1])
-	await _shot(shots_dir, "08-placing-frost-shrine", 0.6)
-	_placer.cancel()
 	for step: Array in plan:
 		if not _placer.place_at(step[1], step[0]):
 			push_warning("Demo could not place %s at %s" % [step[0], step[1]])
 	_start_wave()
-	await _shot(shots_dir, "09-wave-1-advancing", 15.0)
 	for i in 24:
-		await _shot(shots_dir, "10-frost-%02d" % i, 0.5)
+		await _shot(shots_dir, "wave-%d-%02d" % [wave, i], 1.0)
 	if shots_dir != "":
 		get_tree().quit()
 

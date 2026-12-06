@@ -87,6 +87,28 @@ func test_stone_ignores_armour() -> void:
 	assert_float(dealt).is_equal_approx(STONE_DAMAGE, 0.0001)
 
 
+func test_brute_armour_cuts_an_arrow_to_a_third() -> void:
+	# Arrange — brute armour 6, archer damage 9 (assets/data/ford_tuning.tres).
+	var armor := 6.0
+
+	# Act
+	var dealt := CombatRules.damage_after_armor(9.0, armor, false)
+
+	# Assert
+	assert_float(dealt).is_equal_approx(3.0, 0.0001)
+
+
+func test_brute_armour_floors_a_frost_pulse() -> void:
+	# Arrange — frost damage 3 against armour 6 falls to the 25% floor.
+	var armor := 6.0
+
+	# Act
+	var dealt := CombatRules.damage_after_armor(3.0, armor, false)
+
+	# Assert
+	assert_float(dealt).is_equal_approx(0.75, 0.0001)
+
+
 func test_no_armour_deals_full_damage() -> void:
 	# Arrange
 	var armor := 0.0

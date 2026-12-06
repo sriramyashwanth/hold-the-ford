@@ -5,10 +5,10 @@ extends RefCounted
 
 ## The living raider under [param raiders] furthest along the road within
 ## [param range_m] of [param origin] (measured on the ground), or null.
-static func pick_furthest(raiders: Node, origin: Vector3, range_m: float) -> Goblin:
-	var best: Goblin = null
+static func pick_furthest(raiders: Node, origin: Vector3, range_m: float) -> Raider:
+	var best: Raider = null
 	for child: Node in raiders.get_children():
-		var raider := child as Goblin
+		var raider := child as Raider
 		if raider == null or not raider.alive:
 			continue
 		var offset := raider.global_position - origin
@@ -21,10 +21,10 @@ static func pick_furthest(raiders: Node, origin: Vector3, range_m: float) -> Gob
 
 ## Every living raider under [param raiders] within [param range_m] of
 ## [param origin], measured on the ground.
-static func all_in_range(raiders: Node, origin: Vector3, range_m: float) -> Array[Goblin]:
-	var found: Array[Goblin] = []
+static func all_in_range(raiders: Node, origin: Vector3, range_m: float) -> Array[Raider]:
+	var found: Array[Raider] = []
 	for child: Node in raiders.get_children():
-		var raider := child as Goblin
+		var raider := child as Raider
 		if raider != null and raider.alive \
 				and CombatRules.in_blast(origin, range_m, raider.global_position):
 			found.append(raider)

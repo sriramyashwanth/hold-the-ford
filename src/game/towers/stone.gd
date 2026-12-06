@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 
 func _land() -> void:
 	for child: Node in _raiders.get_children():
-		var raider := child as Goblin
+		var raider := child as Raider
 		if raider != null and raider.alive \
 				and CombatRules.in_blast(_to, _radius, raider.global_position):
 			raider.take_damage(_damage, true)
