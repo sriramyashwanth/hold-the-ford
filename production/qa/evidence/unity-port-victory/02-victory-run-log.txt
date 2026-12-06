@@ -1,0 +1,8 @@
+36:[FordGame] Place an archer by the ford, then start the wave
+37:[FordGame] Wave 10: the war horn sounds!
+38:[FordGame] A shaman wards the raiders around him: they take half damage. Bring him down first.
+39:[FordGame] Armoured brute! Arrows barely scratch it. Stones crack armour.
+40:[FordGame] Wolf-riders! Fast: stones land where they were. Arrows and frost catch them.
+41:[FordGame] Bat-riders fly straight over the river. Only Archers and Frost Shrines reach them.
+42:[FordGame] THE WAR-TROLL! It costs 5 lives if it reaches the village.
+43:[FordGame] Victory! The ford holds! 77 lives left

@@ -24,6 +24,9 @@ public class ScreenshotOnArg : MonoBehaviour
 
     IEnumerator Start()
     {
+        // Keep running while unfocused: a capture must not stall when the window
+        // loses focus (the project's runInBackground is off).
+        Application.runInBackground = true;
         var scene = Arg("--scene");
         if (!string.IsNullOrEmpty(scene)) yield return SceneManager.LoadSceneAsync(scene);
         int after = int.TryParse(Arg("--after"), out var n) ? n : 60;

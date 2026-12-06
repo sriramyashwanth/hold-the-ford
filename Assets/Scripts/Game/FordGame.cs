@@ -42,6 +42,7 @@ namespace HoldTheFord.Game
     ///   --wave=&lt;n&gt;     start at wave n
     ///   --preview=&lt;1|2|3&gt; start placing that tower, its ghost by the ford (for screenshots)
     ///   --freeze=&lt;s&gt;     freeze the ford for s seconds at the start (for screenshots of the ice)
+    ///   --lives=&lt;n&gt;    start with n lives (to reach the Victory panel for screenshots)
     ///   --hover=&lt;1-4&gt;    hold a simulated pointer over that bottom-bar button (for screenshots)
     /// </summary>
     public sealed class FordGame : MonoBehaviour
@@ -107,7 +108,7 @@ namespace HoldTheFord.Game
                 return;
             }
             Purse = new GoldPurse(tuning.StartGold);
-            Lives = new VillageLives(tuning.StartingLives);
+            Lives = new VillageLives(DebugLives() ?? tuning.StartingLives);
             Plan = new WavePlan(tuning.WaveGroups, tuning.WaveHpGrowth, tuning.WaveBonusBase, tuning.WaveBonusPer);
             Lives.OnVillageFallen += VillageFallen;
 
@@ -340,6 +341,17 @@ namespace HoldTheFord.Game
             // Godot's sun basis (pitch -55, yaw -35) points along (0.329, -0.819, -0.470);
             // with z negated for Unity space:
             sun.transform.rotation = Quaternion.LookRotation(new Vector3(0.329f, -0.819f, 0.470f));
+        }
+
+        // --lives=<n>: read in Awake, before the HUD and the lives counter are built.
+        private static int? DebugLives()
+        {
+            foreach (var arg in Environment.GetCommandLineArgs())
+            {
+                if (arg.StartsWith("--lives=") && int.TryParse(arg.Substring(8), out var lives))
+                    return Mathf.Max(lives, 1);
+            }
+            return null;
         }
 
         private void RunDebugOptions()
