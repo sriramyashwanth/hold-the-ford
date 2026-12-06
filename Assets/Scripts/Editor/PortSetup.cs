@@ -105,16 +105,48 @@ namespace HoldTheFord.Editor
         public const string LitBasePath = "Assets/Materials/ToonLit.mat";
         /// <summary>The URP Unlit base for glows and markers.</summary>
         public const string UnlitBasePath = "Assets/Materials/ToonUnlit.mat";
+        /// <summary>The transparent URP Unlit base for range discs and fading rings.</summary>
+        public const string GhostBasePath = "Assets/Materials/ToonGhost.mat";
         /// <summary>The game scene.</summary>
         public const string MainScenePath = "Assets/Scenes/Main.unity";
 
-        /// <summary>Creates the two base materials if they are missing.</summary>
+        /// <summary>Creates the three base materials if they are missing.</summary>
         [MenuItem("Hold the Ford/Create Base Materials")]
         public static void CreateBaseMaterials()
         {
             EnsureFolder("Assets/Materials");
             CreateMaterial(LitBasePath, "Universal Render Pipeline/Simple Lit");
             CreateMaterial(UnlitBasePath, "Universal Render Pipeline/Unlit");
+            CreateGhostMaterial();
+        }
+
+        // URP Unlit set to Transparent / Alpha blend, the values the material
+        // inspector writes. Saved as an asset so the transparent variant ships.
+        private static void CreateGhostMaterial()
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(GhostBasePath) != null)
+            {
+                Debug.Log($"[PortSetup] material already exists: {GhostBasePath}");
+                return;
+            }
+            var shader = Shader.Find("Universal Render Pipeline/Unlit")
+                         ?? throw new InvalidOperationException("shader not found: Universal Render Pipeline/Unlit");
+            var mat = new Material(shader);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            mat.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            AssetDatabase.CreateAsset(mat, GhostBasePath);
+            var saved = AssetDatabase.LoadAssetAtPath<Material>(GhostBasePath);
+            if (saved == null || saved.renderQueue != (int)RenderQueue.Transparent || !saved.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"))
+                throw new InvalidOperationException($"{GhostBasePath} did not save as transparent");
+            Debug.Log($"[PortSetup] material created: {GhostBasePath} (URP Unlit, transparent)");
         }
 
         /// <summary>
@@ -146,6 +178,7 @@ namespace HoldTheFord.Editor
             FillIfEmpty(so, "tuning", Require<FordTuning>(TuningAssetPath));
             FillIfEmpty(so, "litBase", Require<Material>(LitBasePath));
             FillIfEmpty(so, "unlitBase", Require<Material>(UnlitBasePath));
+            FillIfEmpty(so, "ghostBase", Require<Material>(GhostBasePath));
             so.ApplyModifiedPropertiesWithoutUndo();
             if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, MainScenePath))
                 throw new InvalidOperationException($"could not save {MainScenePath}");
@@ -154,7 +187,7 @@ namespace HoldTheFord.Editor
             var reopened = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(MainScenePath,
                 UnityEditor.SceneManagement.OpenSceneMode.Single);
             var saved = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<HoldTheFord.Game.FordGame>());
-            foreach (var name in new[] { "tuning", "litBase", "unlitBase" })
+            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase" })
             {
                 if (saved.FindProperty(name).objectReferenceValue == null)
                     throw new InvalidOperationException($"{MainScenePath}: FordGame.{name} is empty after saving");

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using HoldTheFord.Data;
 using HoldTheFord.Game.Map;
+using HoldTheFord.Game.Towers;
 using HoldTheFord.Game.Visual;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace HoldTheFord.Game.Raiders
     /// <see cref="RaiderState"/>; its stats come from <see cref="FordTuning"/>.
     /// Port of src/game/raiders/raider.gd.
     /// </summary>
-    public sealed class Raider : MonoBehaviour
+    public sealed class Raider : MonoBehaviour, ITowerTarget
     {
         private static readonly Color BarBack = new Color(0.1f, 0.08f, 0.08f);
         private static readonly Color BarFill = new Color(0.4f, 0.9f, 0.3f);
@@ -41,6 +42,10 @@ namespace HoldTheFord.Game.Raiders
         public float Aura { get; private set; }
         /// <summary>False once dead or leaked.</summary>
         public bool Alive => State != null && State.Alive;
+        /// <summary>World position (towers aim here).</summary>
+        public Vector3 Position => transform.position;
+        /// <summary>Share of the route covered, 0 to 1.</summary>
+        public float ProgressRatio => State.ProgressRatio;
 
         private FordMap _map;
         private Camera _camera;

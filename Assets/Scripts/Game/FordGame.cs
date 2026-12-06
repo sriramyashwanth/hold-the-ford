@@ -5,6 +5,7 @@ using HoldTheFord.Data;
 using HoldTheFord.Game.CameraRig;
 using HoldTheFord.Game.Map;
 using HoldTheFord.Game.Raiders;
+using HoldTheFord.Game.Towers;
 using HoldTheFord.Game.Visual;
 using HoldTheFord.Systems.Combat;
 using HoldTheFord.Systems.Economy;
@@ -19,8 +20,9 @@ namespace HoldTheFord.Game
     /// <summary>
     /// Hold the Ford's scene root: builds the light, the map and the camera, and
     /// runs the waves (design/game-brief.md, "Core loop" and "Goal &amp; fail state").
-    /// Port of src/game/main.gd; towers and the HUD are wired in by later slices,
-    /// so messages go to the log for now.
+    /// Port of src/game/main.gd. The HUD comes in a later slice, so messages go to
+    /// the log for now. Keys: 1 archer, 2 stone-thrower, 3 frost shrine, Space
+    /// starts the wave; towers can be placed in Build and Wave.
     ///
     /// Game states and transitions:
     ///
@@ -32,7 +34,7 @@ namespace HoldTheFord.Game
     /// | Wave  | lives reach 0                            | Lost  |
     ///
     /// Debug run options on the player's command line:
-    ///   --demo         start the first wave by itself
+    ///   --demo         place one tower of each kind and start the first wave by itself
     ///   --speed=&lt;x&gt;    game speed multiplier
     ///   --wave=&lt;n&gt;     start at wave n
     /// </summary>
@@ -50,6 +52,8 @@ namespace HoldTheFord.Game
         [SerializeField] private Material litBase;
         [Tooltip("Base for glows and markers: a URP Unlit material.")]
         [SerializeField] private Material unlitBase;
+        [Tooltip("Base for see-through range discs and fading rings: a transparent URP Unlit material.")]
+        [SerializeField] private Material ghostBase;
 
         private static readonly Color Sky = new Color(0.56f, 0.78f, 0.95f);
         private static readonly Color Ambient = new Color(0.62f, 0.72f, 0.8f);
@@ -68,6 +72,8 @@ namespace HoldTheFord.Game
         public VillageLives Lives { get; private set; }
         /// <summary>The scripted waves.</summary>
         public WavePlan Plan { get; private set; }
+        /// <summary>Places towers with the mouse.</summary>
+        public TowerPlacer Placer { get; private set; }
 
         private readonly List<Raider> _raiders = new List<Raider>();
         private readonly HashSet<string> _kindsSeen = new HashSet<string>();
@@ -75,12 +81,13 @@ namespace HoldTheFord.Game
         private readonly List<Vector3> _shamans = new List<Vector3>();
         private Toon _toon;
         private Transform _raiderRoot;
+        private Transform _effectRoot;
 
         private void Awake()
         {
-            if (tuning == null || litBase == null || unlitBase == null)
+            if (tuning == null || litBase == null || unlitBase == null || ghostBase == null)
             {
-                Debug.LogError("[FordGame] tuning, litBase and unlitBase must be assigned in the scene.");
+                Debug.LogError("[FordGame] tuning, litBase, unlitBase and ghostBase must be assigned in the scene.");
                 enabled = false;
                 return;
             }
@@ -90,12 +97,16 @@ namespace HoldTheFord.Game
             Lives.OnVillageFallen += VillageFallen;
 
             BuildEnvironment();
-            _toon = new Toon(litBase, unlitBase);
+            _toon = new Toon(litBase, unlitBase, ghostBase);
             Map = new GameObject("FordMap").AddComponent<FordMap>();
             Map.transform.SetParent(transform, false);
             Map.Build(_toon);
             _raiderRoot = new GameObject("Raiders").transform;
             _raiderRoot.SetParent(transform, false);
+            var towerRoot = new GameObject("Towers").transform;
+            towerRoot.SetParent(transform, false);
+            _effectRoot = new GameObject("Effects").transform;
+            _effectRoot.SetParent(transform, false);
 
             CameraRig = new GameObject("CameraRig").AddComponent<FordCameraRig>();
             CameraRig.transform.SetParent(transform, false);
@@ -104,6 +115,13 @@ namespace HoldTheFord.Game
             CameraRig.Camera.clearFlags = CameraClearFlags.SolidColor;
             CameraRig.Camera.backgroundColor = Sky;
 
+            Placer = new GameObject("TowerPlacer").AddComponent<TowerPlacer>();
+            Placer.transform.SetParent(transform, false);
+            Placer.Setup(CameraRig.Camera, Purse, towerRoot, new TowerContext
+            {
+                Tuning = tuning, Map = Map, Raiders = _raiders, Effects = _effectRoot, Toon = _toon,
+            });
+
             Say($"Gold {Purse.Current}, lives {Lives.Current}, {Plan.WaveCount} waves. Press Space to start the wave.");
         }
 
@@ -111,8 +129,18 @@ namespace HoldTheFord.Game
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
-                StartWave();
+            var keys = Keyboard.current;
+            if (keys != null)
+            {
+                if (keys.spaceKey.wasPressedThisFrame)
+                    StartWave();
+                else if (keys.digit1Key.wasPressedThisFrame)
+                    TowerPressed(TowerKind.Archer);
+                else if (keys.digit2Key.wasPressedThisFrame)
+                    TowerPressed(TowerKind.Stone);
+                else if (keys.digit3Key.wasPressedThisFrame)
+                    TowerPressed(TowerKind.Frost);
+            }
             if (State != GameState.Wave)
                 return;
             foreach (var kind in _run.Tick(Time.deltaTime))
@@ -132,6 +160,19 @@ namespace HoldTheFord.Game
             _run.Start(Plan.Schedule(wave));
             State = GameState.Wave;
             Say($"Wave {wave} of {Plan.WaveCount}: the war horn sounds!");
+        }
+
+        /// <summary>Starts placing a tower of <paramref name="kind"/>, if the game is on and it is affordable.</summary>
+        public void TowerPressed(TowerKind kind)
+        {
+            if (State == GameState.Won || State == GameState.Lost)
+                return;
+            if (!Purse.CanAfford(Placer.CostOf(kind)))
+            {
+                Say("Not enough gold");
+                return;
+            }
+            Placer.Begin(kind);
         }
 
         private void SpawnRaider(string kind)
@@ -184,6 +225,7 @@ namespace HoldTheFord.Game
             {
                 State = GameState.Won;
                 Say($"The ford holds! {Lives.Current} lives left");
+                FreezeAll();
             }
         }
 
@@ -191,11 +233,23 @@ namespace HoldTheFord.Game
         {
             State = GameState.Lost;
             Say($"The ford has fallen in wave {Plan.CurrentWave}");
+            FreezeAll();
+        }
+
+        // Stops everything moving once the game is over (Godot disables processing).
+        private void FreezeAll()
+        {
+            Placer.Cancel();
+            Placer.enabled = false;
             foreach (var raider in _raiders)
             {
                 if (raider != null)
                     raider.enabled = false;
             }
+            foreach (var tower in Placer.Towers)
+                tower.enabled = false;
+            foreach (var behaviour in _effectRoot.GetComponentsInChildren<MonoBehaviour>())
+                behaviour.enabled = false;
         }
 
         private static void Say(string message) => Debug.Log($"[FordGame] {message}");
@@ -242,7 +296,32 @@ namespace HoldTheFord.Game
             if (startWave > 1)
                 Plan.SkipTo(startWave);
             if (demo)
-                StartWave();
+                RunDemo();
+        }
+
+        private void RunDemo()
+        {
+            // One spot per tower (Godot coordinates): a frost shrine beside the ford,
+            // close enough to freeze it; a stone-thrower up the road; an archer past
+            // the river. The demo is a camera run, not a balance test: it tops the
+            // purse up to one tower of each kind.
+            var plan = new[]
+            {
+                (TowerKind.Frost, FordMap.G(-2.3f, 0, 2.3f)),
+                (TowerKind.Stone, FordMap.G(-3.4f, 0, -1.9f)),
+                (TowerKind.Archer, FordMap.G(3.3f, 0, -0.6f)),
+            };
+            var needed = 0;
+            foreach (var (kind, _) in plan)
+                needed += Placer.CostOf(kind);
+            if (needed > Purse.Current)
+                Purse.Earn(needed - Purse.Current);
+            foreach (var (kind, spot) in plan)
+            {
+                if (!Placer.PlaceAt(spot, kind))
+                    Debug.LogWarning($"[FordGame] demo could not place {kind} at {spot}");
+            }
+            StartWave();
         }
     }
 }

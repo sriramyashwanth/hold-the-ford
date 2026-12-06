@@ -16,17 +16,44 @@ namespace HoldTheFord.Game.Visual
 
         private readonly Material _lit;
         private readonly Material _unlit;
+        private readonly Material _ghost;
         private Mesh _cube;
         private Mesh _sphere;
 
         /// <summary>
-        /// Creates the helper from a URP Simple Lit base (<paramref name="lit"/>) and a
-        /// URP Unlit base (<paramref name="unlit"/>).
+        /// Creates the helper from a URP Simple Lit base (<paramref name="lit"/>), a
+        /// URP Unlit base (<paramref name="unlit"/>) and a transparent URP Unlit base
+        /// (<paramref name="ghost"/>).
         /// </summary>
-        public Toon(Material lit, Material unlit)
+        public Toon(Material lit, Material unlit, Material ghost)
         {
             _lit = lit;
             _unlit = unlit;
+            _ghost = ghost;
+        }
+
+        /// <summary>
+        /// A new see-through unlit material of <paramref name="color"/> (alpha used), for
+        /// range discs and fading rings (Godot's Toon.ghost). Not shared: each caller
+        /// may fade its own, and should destroy it with its object.
+        /// </summary>
+        public Material Ghost(Color color)
+        {
+            var mat = new Material(_ghost);
+            mat.SetColor(BaseColor, color);
+            return mat;
+        }
+
+        private readonly System.Collections.Generic.Dictionary<(float, float, float, int), Mesh> _frustums =
+            new System.Collections.Generic.Dictionary<(float, float, float, int), Mesh>();
+
+        /// <summary>A shared frustum mesh (Godot's cylinder): see <see cref="MeshFactory.Frustum"/>.</summary>
+        public Mesh Frustum(float top, float bottom, float height, int segments)
+        {
+            var key = (top, bottom, height, segments);
+            if (!_frustums.TryGetValue(key, out var mesh) || mesh == null)
+                _frustums[key] = mesh = MeshFactory.Frustum(top, bottom, height, segments);
+            return mesh;
         }
 
         private readonly System.Collections.Generic.Dictionary<(Color, bool, bool), Material> _cache =
