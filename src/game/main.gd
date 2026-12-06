@@ -17,7 +17,7 @@ extends Node3D
 ## | LOST  | restart                                  | (reload) BUILD |
 ##
 ## Towers can be placed in BUILD and WAVE. Gameplay numbers come from
-## assets/data/ford_tuning.tres.
+## src/data/ford_tuning.tres.
 ##
 ## Debug run options, after `--` on the command line:
 ##   --demo            place one tower of each kind and start the first wave by itself
@@ -29,7 +29,7 @@ extends Node3D
 
 enum State { BUILD, WAVE, WON, LOST }
 
-const TUNING_PATH := "res://assets/data/ford_tuning.tres"
+const TUNING_PATH := "res://src/data/ford_tuning.tres"
 
 ## Gameplay numbers; loaded from TUNING_PATH when left empty.
 @export var tuning: FordTuning

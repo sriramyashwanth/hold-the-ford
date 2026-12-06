@@ -27,30 +27,30 @@ framework:
 # precedence order.
 
 engine:
-  name: "Godot"
-  version: "4.7.2"
-  language: "GDScript"
-  rendering: "Forward+"
-  physics: "Jolt"
-  path: "E:/Steam/steamapps/common/Godot Engine/godot.windows.opt.tools.64.exe"
+  name: "Unity"
+  version: "6000.3.24f1"
+  language: "C#"
+  rendering: "URP"
+  physics: "PhysX"
+  path: "D:/Unity project files/6000.3.24f1/Editor/Unity.exe"
 
 specialists:
-  code: "godot-gdscript-specialist"
-  shader: "godot-shader-specialist"
-  ui: "godot-specialist"
-  additional: ["godot-csharp-specialist", "godot-gdextension-specialist"]
+  code: "unity-specialist"
+  shader: "unity-shader-specialist"
+  ui: "unity-ui-specialist"
+  additional: ["unity-dots-specialist", "unity-addressables-specialist"]
 
 naming:
   classes: PascalCase
-  variables: snake_case
-  constants: SCREAMING_SNAKE
-  signals: past_tense
-  files: snake_case
-  scenes: snake_case
+  variables: camelCase
+  constants: SCREAMING_SNAKE   # UNVERIFIED — not sourceable from
+                               # docs/engine-reference/unity/; confirm before relying on it
+  signals: OnEventName         # C# events: PascalCase On<Event> handlers
+  files: PascalCase
+  scenes: PascalCase
 
 commands:
-  # TODO: no export presets exist yet. Set build via /project-settings once one is made in the editor
-  build: "[TO BE CONFIGURED]"
-  test: '"E:/Steam/steamapps/common/Godot Engine/godot.windows.opt.tools.64.exe" --headless -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode'
-  run: '"E:/Steam/steamapps/common/Godot Engine/godot.windows.opt.tools.64.exe" --path . --windowed --resolution 1280x720'
-  smoke: '"E:/Steam/steamapps/common/Godot Engine/godot.windows.opt.tools.64.exe" --headless --quit-after 5'
+  build: '"D:/Unity project files/6000.3.24f1/Editor/Unity.exe" -batchmode -quit -projectPath . -buildTarget Win64 -buildWindows64Player Builds/Win64/HoldTheFord.exe -logFile -'
+  test: '"D:/Unity project files/6000.3.24f1/Editor/Unity.exe" -batchmode -runTests -projectPath . -testPlatform EditMode -testResults test-results/editmode.xml'
+  run: "Builds/Win64/HoldTheFord.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0"
+  smoke: '"D:/Unity project files/6000.3.24f1/Editor/Unity.exe" -batchmode -quit -projectPath . -logFile -'

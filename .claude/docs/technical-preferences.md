@@ -10,14 +10,13 @@
 
 ## Engine & Language
 
-- **Engine**: Godot 4.7.2
-- **Language**: GDScript (primary — gameplay/UI scripting), C# (performance-critical systems), C++ via GDExtension (native only)
-- **Rendering**: Forward+
-- **Physics**: Jolt
-- **Language Notes**: The installed editor is the Steam build (standard, **not .NET**). C# code
-  cannot be compiled until the Godot 4.7.2 .NET build (godotengine.org) and the .NET 8+ SDK are
-  installed. Until then, write systems in GDScript. When it is unclear which language a new system
-  should use, ask the user and record the decision here.
+- **Engine**: Unity 6.3 LTS (6000.3.24f1)
+- **Language**: C#
+- **Rendering**: URP
+- **Physics**: PhysX
+- **Language Notes**: This is the `unity-port` branch — a C# port of the Godot game on `main`.
+  The Godot sources under `src/` are reference material for the port, not compiled by Unity
+  (Unity compiles only `Assets/` and `Packages/`). New code goes under `Assets/`.
 
 ## Input & Platform
 
@@ -34,17 +33,14 @@
 
 ## Naming Conventions
 
-<!-- Both GDScript + C#: the boundary is per-file. .gd files use the GDScript rules below;
-     .cs files use C# rules (PascalCase partial classes/methods/properties, _camelCase private
-     fields, PascalCase constants, PascalCase + EventHandler signal delegates, PascalCase files
-     and scenes). -->
-
 - **Classes**: PascalCase (e.g., `PlayerController`)
-- **Variables**: snake_case (e.g., `move_speed`); functions snake_case too
-- **Signals/Events**: snake_case past tense (e.g., `health_changed`)
-- **Files**: snake_case matching class (e.g., `player_controller.gd`)
-- **Scenes/Prefabs**: snake_case matching the file (e.g., `player_controller.tscn`)
-- **Constants**: UPPER_SNAKE_CASE (e.g., `MAX_HEALTH`)
+- **Public fields/properties**: PascalCase (e.g., `MoveSpeed`)
+- **Private fields**: _camelCase (e.g., `_moveSpeed`)
+- **Methods**: PascalCase (e.g., `TakeDamage()`)
+- **Events**: PascalCase `On<Event>` (e.g., `OnHealthChanged`)
+- **Files**: PascalCase matching class (e.g., `PlayerController.cs`)
+- **Scenes/Prefabs**: PascalCase (e.g., `FordMap.unity`, `ArcherTower.prefab`)
+- **Constants**: PascalCase or UPPER_SNAKE_CASE (unverified against docs/engine-reference/unity/)
 
 ## Performance Budgets
 
@@ -55,7 +51,7 @@
 
 ## Testing
 
-- **Framework**: gdUnit4
+- **Framework**: Unity Test Framework (NUnit) — Edit Mode in `Assets/Tests/EditMode/`, Play Mode in `Assets/Tests/PlayMode/`
 - **Minimum Coverage**: [TO BE CONFIGURED]
 - **Required Tests**: Balance formulas, gameplay systems, networking (if applicable)
 
@@ -80,13 +76,12 @@
 <!-- Read by /code-review, /architecture-decision, /architecture-review, and team skills -->
 <!-- to know which specialist to spawn for engine-specific validation. -->
 
-- **Primary**: godot-specialist
-- **GDScript Specialist**: godot-gdscript-specialist (.gd files — gameplay/UI scripts)
-- **C# Specialist**: godot-csharp-specialist (.cs files — performance-critical systems)
-- **Shader Specialist**: godot-shader-specialist (.gdshader files, VisualShader resources)
-- **UI Specialist**: godot-specialist (no dedicated UI specialist — primary covers all UI)
-- **Additional Specialists**: godot-gdextension-specialist (GDExtension / native C++ bindings only)
-- **Routing Notes**: Invoke primary for cross-language architecture decisions and which systems belong in which language. Invoke GDScript specialist for .gd files. Invoke C# specialist for .cs files and .csproj management. Prefer signals over direct cross-language method calls at the boundary.
+- **Primary**: unity-specialist
+- **Language/Code Specialist**: unity-specialist (C# review — primary covers it)
+- **Shader Specialist**: unity-shader-specialist (Shader Graph, HLSL, URP/HDRP materials)
+- **UI Specialist**: unity-ui-specialist (UI Toolkit UXML/USS, UGUI Canvas, runtime UI)
+- **Additional Specialists**: unity-dots-specialist (ECS, Jobs system, Burst compiler), unity-addressables-specialist (asset loading, memory management, content catalogs)
+- **Routing Notes**: Invoke primary for architecture and general C# code review. Invoke DOTS specialist for any ECS/Jobs/Burst code. Invoke shader specialist for rendering and visual effects. Invoke UI specialist for all interface implementation. Invoke Addressables specialist for asset management systems.
 
 ### File Extension Routing
 
@@ -95,12 +90,9 @@
 
 | File Extension / Type | Specialist to Spawn |
 |-----------------------|---------------------|
-| Game code (.gd files) | godot-gdscript-specialist |
-| Game code (.cs files) | godot-csharp-specialist |
-| Cross-language boundary decisions | godot-specialist |
-| Shader / material files (.gdshader, VisualShader) | godot-shader-specialist |
-| UI / screen files (Control nodes, CanvasLayer) | godot-specialist |
-| Scene / prefab / level files (.tscn, .tres) | godot-specialist |
-| Project config (.csproj, NuGet) | godot-csharp-specialist |
-| Native extension / plugin files (.gdextension, C++) | godot-gdextension-specialist |
-| General architecture review | godot-specialist |
+| Game code (.cs files) | unity-specialist |
+| Shader / material files (.shader, .shadergraph, .mat) | unity-shader-specialist |
+| UI / screen files (.uxml, .uss, Canvas prefabs) | unity-ui-specialist |
+| Scene / prefab / level files (.unity, .prefab) | unity-specialist |
+| Native extension / plugin files (.dll, native plugins) | unity-specialist |
+| General architecture review | unity-specialist |

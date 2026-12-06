@@ -1,0 +1,259 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0ef7b0bffdfaae4bb685be314757dd3, type: 3}
+  m_Name: FordTuning
+  m_EditorClassIdentifier: HoldTheFord::HoldTheFord.Data.FordTuning
+  StartGold: 100
+  StartingLives: 20
+  ArcherCost: 50
+  ArcherRange: 3
+  ArcherInterval: 0.6
+  ArcherDamage: 9
+  ArrowSpeed: 13
+  StoneCost: 80
+  StoneRange: 3.4
+  StoneInterval: 2.4
+  StoneDamage: 26
+  StoneSplash: 1.1
+  StoneFlight: 0.9
+  FrostCost: 75
+  FrostRange: 2.3
+  FrostInterval: 2.5
+  FrostDamage: 3
+  FrostSlow: 0.5
+  FrostSlowTime: 2
+  FreezeTime: 3.5
+  FreezeReach: 0.5
+  GoblinHp: 30
+  GoblinArmor: 0
+  GoblinSpeed: 1.1
+  GoblinBounty: 7
+  GoblinLivesCost: 1
+  WolfHp: 28
+  WolfArmor: 0
+  WolfSpeed: 2.3
+  WolfBounty: 8
+  WolfLivesCost: 1
+  BruteHp: 120
+  BruteArmor: 6
+  BruteSpeed: 0.72
+  BruteBounty: 15
+  BruteLivesCost: 1
+  BatHp: 36
+  BatArmor: 0
+  BatSpeed: 1.36
+  BatBounty: 9
+  BatLivesCost: 1
+  FlyHeight: 1.6
+  ShamanHp: 80
+  ShamanArmor: 2
+  ShamanSpeed: 0.84
+  ShamanBounty: 18
+  ShamanLivesCost: 1
+  ShamanWard: 0.5
+  ShamanAura: 1.7
+  TrollHp: 1500
+  TrollArmor: 5
+  TrollSpeed: 0.52
+  TrollBounty: 150
+  TrollLivesCost: 5
+  RaiderHints:
+  - Kind: bat
+    Text: Bat-riders fly straight over the river. Only Archers and Frost Shrines
+      reach them.
+  - Kind: brute
+    Text: Armoured brute! Arrows barely scratch it. Stones crack armour.
+  - Kind: shaman
+    Text: 'A shaman wards the raiders around him: they take half damage. Bring him
+      down first.'
+  - Kind: troll
+    Text: THE WAR-TROLL! It costs 5 lives if it reaches the village.
+  - Kind: wolf
+    Text: 'Wolf-riders! Fast: stones land where they were. Arrows and frost catch
+      them.'
+  FordSlow: 0.55
+  FordFrozenSlow: 0.25
+  WaveGroups:
+  - Wave: 1
+    Kind: goblin
+    Count: 5
+    Gap: 1.5
+    Wait: 0
+  - Wave: 2
+    Kind: goblin
+    Count: 6
+    Gap: 1.3
+    Wait: 0
+  - Wave: 2
+    Kind: brute
+    Count: 1
+    Gap: 1
+    Wait: 2
+  - Wave: 3
+    Kind: goblin
+    Count: 6
+    Gap: 1.1
+    Wait: 0
+  - Wave: 3
+    Kind: wolf
+    Count: 4
+    Gap: 0.9
+    Wait: 2
+  - Wave: 4
+    Kind: wolf
+    Count: 5
+    Gap: 0.8
+    Wait: 0
+  - Wave: 4
+    Kind: brute
+    Count: 2
+    Gap: 2.5
+    Wait: 1.5
+  - Wave: 4
+    Kind: goblin
+    Count: 6
+    Gap: 0.9
+    Wait: 1
+  - Wave: 5
+    Kind: goblin
+    Count: 10
+    Gap: 0.8
+    Wait: 0
+  - Wave: 5
+    Kind: brute
+    Count: 3
+    Gap: 2
+    Wait: 1
+  - Wave: 5
+    Kind: wolf
+    Count: 5
+    Gap: 0.7
+    Wait: 1.5
+  - Wave: 6
+    Kind: bat
+    Count: 5
+    Gap: 1.2
+    Wait: 0
+  - Wave: 6
+    Kind: goblin
+    Count: 8
+    Gap: 0.8
+    Wait: 1
+  - Wave: 6
+    Kind: wolf
+    Count: 4
+    Gap: 0.7
+    Wait: 1
+  - Wave: 7
+    Kind: brute
+    Count: 4
+    Gap: 1.8
+    Wait: 0
+  - Wave: 7
+    Kind: wolf
+    Count: 8
+    Gap: 0.6
+    Wait: 1
+  - Wave: 7
+    Kind: bat
+    Count: 6
+    Gap: 1
+    Wait: 1
+  - Wave: 8
+    Kind: goblin
+    Count: 6
+    Gap: 0.7
+    Wait: 0
+  - Wave: 8
+    Kind: shaman
+    Count: 1
+    Gap: 1
+    Wait: 0
+  - Wave: 8
+    Kind: goblin
+    Count: 6
+    Gap: 0.7
+    Wait: 0
+  - Wave: 8
+    Kind: brute
+    Count: 3
+    Gap: 1.6
+    Wait: 1
+  - Wave: 8
+    Kind: bat
+    Count: 6
+    Gap: 0.9
+    Wait: 1.5
+  - Wave: 9
+    Kind: wolf
+    Count: 10
+    Gap: 0.5
+    Wait: 0
+  - Wave: 9
+    Kind: shaman
+    Count: 1
+    Gap: 1
+    Wait: 1
+  - Wave: 9
+    Kind: brute
+    Count: 5
+    Gap: 1.4
+    Wait: 0
+  - Wave: 9
+    Kind: bat
+    Count: 8
+    Gap: 0.8
+    Wait: 1
+  - Wave: 9
+    Kind: shaman
+    Count: 1
+    Gap: 1
+    Wait: 0
+  - Wave: 10
+    Kind: goblin
+    Count: 12
+    Gap: 0.5
+    Wait: 0
+  - Wave: 10
+    Kind: shaman
+    Count: 2
+    Gap: 2
+    Wait: 0
+  - Wave: 10
+    Kind: brute
+    Count: 6
+    Gap: 1.2
+    Wait: 0
+  - Wave: 10
+    Kind: wolf
+    Count: 8
+    Gap: 0.5
+    Wait: 1
+  - Wave: 10
+    Kind: bat
+    Count: 6
+    Gap: 0.7
+    Wait: 0
+  - Wave: 10
+    Kind: troll
+    Count: 1
+    Gap: 1
+    Wait: 3
+  WaveHpGrowth: 0.07
+  WaveBonusBase: 40
+  WaveBonusPer: 5
+  RoadClearance: 1
+  TowerSpacing: 1.2
+  PanSpeed: 12
+  ZoomMin: 12
+  ZoomMax: 32
+  CameraPitch: 50

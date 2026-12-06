@@ -1,0 +1,23 @@
+/* HUD buttons (Assets/Scripts/Game/Hud/FordHud.cs): dark slate, lighter on hover,
+   darker while pressed; disabled buttons keep the theme's faded look and do not
+   react. Loaded through HoldTheFordTheme.tss. */
+.hud-button {
+    background-color: rgba(51, 54, 64, 0.95);
+    border-width: 0;
+    border-radius: 6px;
+    transition-property: background-color;
+    transition-duration: 0.08s;
+}
+
+.hud-button:hover:enabled {
+    background-color: rgba(84, 92, 112, 0.98);
+}
+
+.hud-button:active:enabled {
+    background-color: rgba(30, 32, 40, 0.98);
+}
+
+/* Keep disabled buttons dark: the default theme's disabled rule would make them pale. */
+.hud-button:disabled {
+    background-color: rgba(51, 54, 64, 0.95);
+}
