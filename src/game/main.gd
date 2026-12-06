@@ -1,5 +1,5 @@
 extends Node3D
-## Hold the Ford — first playable: one map, archer towers, three goblin waves,
+## Hold the Ford — first playable: one map, archer and stone-thrower towers, three goblin waves,
 ## gold and lives, win and lose (design/game-brief.md, "Core loop" and
 ## "Goal & fail state"). Builds the scene and wires the systems together.
 ##
@@ -18,7 +18,7 @@ extends Node3D
 ## assets/data/ford_tuning.tres.
 ##
 ## Debug run options, after `--` on the command line:
-##   --demo            place two archers and start wave 1 by itself
+##   --demo            place an archer and a stone-thrower and start wave 1 by itself
 ##   --speed=<x>       game speed multiplier
 ##   --shots=<dir>     save screenshots to <dir> during the demo, then quit
 
@@ -71,7 +71,8 @@ func _ready() -> void:
 
 	_hud = Hud.new()
 	add_child(_hud)
-	_hud.archer_pressed.connect(_on_archer_pressed)
+	_hud.archer_pressed.connect(_on_tower_pressed.bind(TowerPlacer.Kind.ARCHER))
+	_hud.stone_pressed.connect(_on_tower_pressed.bind(TowerPlacer.Kind.STONE))
 	_hud.start_wave_pressed.connect(_start_wave)
 	_hud.restart_pressed.connect(_restart)
 
@@ -107,7 +108,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_start_wave()
 		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_1:
-		_on_archer_pressed()
+		_on_tower_pressed(TowerPlacer.Kind.ARCHER)
+		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_2:
+		_on_tower_pressed(TowerPlacer.Kind.STONE)
 		get_viewport().set_input_as_handled()
 
 
@@ -127,7 +131,7 @@ func _spawn_goblin() -> void:
 	var goblin := Goblin.new()
 	var hp := roundi(tuning.goblin_hp * _plan.hp_multiplier(_plan.current_wave))
 	goblin.setup(_map.road_curve, _map, hp, tuning.goblin_speed, tuning.goblin_bounty,
-			tuning.goblin_lives_cost, tuning.ford_slow)
+			tuning.goblin_lives_cost, tuning.ford_slow, tuning.goblin_armor)
 	goblin.died.connect(_on_goblin_died)
 	goblin.leaked.connect(_on_goblin_leaked)
 	_raiders.add_child(goblin)
@@ -171,16 +175,16 @@ func _on_village_fallen() -> void:
 
 
 func _on_gold_changed(gold: int) -> void:
-	_hud.set_gold(gold, tuning.archer_cost)
+	_hud.set_gold(gold, tuning.archer_cost, tuning.stone_cost)
 
 
-func _on_archer_pressed() -> void:
+func _on_tower_pressed(kind: TowerPlacer.Kind) -> void:
 	if _state == State.WON or _state == State.LOST:
 		return
-	if not _purse.can_afford(tuning.archer_cost):
+	if not _purse.can_afford(_placer.cost_of(kind)):
 		_hud.show_message(tr("Not enough gold"))
 		return
-	_placer.begin()
+	_placer.begin(kind)
 
 
 func _freeze() -> void:
@@ -239,18 +243,22 @@ func _run_demo(shots_dir: String) -> void:
 		Vector3(4.6, 0, 4.6),
 	]
 	await get_tree().process_frame
-	_placer.begin()
+	# The demo is a camera run, not a balance test: it starts with enough gold
+	# for one tower of each kind.
+	_purse.earn(_placer.cost_of(TowerPlacer.Kind.ARCHER)
+			+ _placer.cost_of(TowerPlacer.Kind.STONE) - _purse.current)
+	_placer.begin(TowerPlacer.Kind.STONE)
 	_placer.preview_at(spots[0])
-	await _shot(shots_dir, "01-placing-archer", 0.6)
+	await _shot(shots_dir, "05-placing-stone-thrower", 0.6)
 	_placer.cancel()
-	var placed := 0
+	var kinds: Array[TowerPlacer.Kind] = [TowerPlacer.Kind.STONE, TowerPlacer.Kind.ARCHER]
 	for spot in spots:
-		if placed < 2 and _placer.place_at(spot):
-			placed += 1
+		if not kinds.is_empty() and _placer.place_at(spot, kinds[0]):
+			kinds.pop_front()
 	_start_wave()
-	await _shot(shots_dir, "02-wave-1-advancing", 9.0)
-	await _shot(shots_dir, "03-archers-at-the-ford", 9.0)
-	await _shot(shots_dir, "04-later", 12.0)
+	await _shot(shots_dir, "06-wave-1-advancing", 6.0)
+	for i in 10:
+		await _shot(shots_dir, "07-stones-%d" % i, 0.7)
 	if shots_dir != "":
 		get_tree().quit()
 

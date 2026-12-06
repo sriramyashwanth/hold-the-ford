@@ -20,8 +20,22 @@ extends Resource
 ## Arrow speed in metres per second.
 @export var arrow_speed := 13.0
 
+@export_group("Stone-thrower")
+@export var stone_cost := 80
+## Range in metres.
+@export var stone_range := 3.4
+## Seconds between throws.
+@export var stone_interval := 2.4
+@export var stone_damage := 26
+## Blast radius in metres.
+@export var stone_splash := 1.1
+## Seconds a stone is in the air; fast raiders outrun it.
+@export var stone_flight := 0.9
+
 @export_group("Goblin")
 @export var goblin_hp := 30
+## Damage removed from each non-stone hit (see CombatRules).
+@export var goblin_armor := 0
 ## Walking speed in metres per second.
 @export var goblin_speed := 1.1
 ## Gold paid for a kill.

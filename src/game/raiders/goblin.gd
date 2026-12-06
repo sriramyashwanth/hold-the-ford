@@ -25,6 +25,7 @@ var _hp := 1.0
 var _max_hp := 1.0
 var _speed := 1.0
 var _ford_slow := 1.0
+var _armor := 0.0
 var _curve: Curve3D
 var _map: FordMap
 var _body: Node3D
@@ -35,7 +36,8 @@ var _time := 0.0
 
 ## Injects the road to walk and the raider's stats.
 func setup(curve: Curve3D, map: FordMap, hp: int, speed: float, bounty_gold: int,
-		leak_cost: int, ford_slow: float) -> void:
+		leak_cost: int, ford_slow: float, armor := 0) -> void:
+	_armor = float(armor)
 	_curve = curve
 	_map = map
 	_hp = float(hp)
@@ -74,11 +76,12 @@ func _process(delta: float) -> void:
 	_body.position.y = (-0.14 if wading else 0.0) + absf(sin(_time * 9.0)) * 0.05
 
 
-## Deals [param amount] damage; emits [signal died] when hp reaches 0.
-func take_damage(amount: float) -> void:
+## Deals [param amount] damage, reduced by armour unless the hit
+## [param ignores_armor] (see CombatRules); emits [signal died] at 0 hp.
+func take_damage(amount: float, ignores_armor := false) -> void:
 	if not alive:
 		return
-	_hp -= amount
+	_hp -= CombatRules.damage_after_armor(amount, _armor, ignores_armor)
 	_bar.visible = true
 	_bar_fill.scale.x = clampf(_hp / _max_hp, 0.0, 1.0)
 	if _hp <= 0.0:

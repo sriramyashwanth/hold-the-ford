@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	_cooldown -= delta
 	if _cooldown > 0.0:
 		return
-	var target := _pick_target()
+	var target := TowerKit.pick_furthest(_raiders, global_position, _range)
 	if target == null:
 		return
 	var arrow := Arrow.new()
@@ -49,12 +49,7 @@ func _process(delta: float) -> void:
 
 ## Plays the drop-and-thud landing when the tower is placed.
 func drop() -> void:
-	position.y = 1.4
-	scale = Vector3(0.85, 1.2, 0.85)
-	var tween := create_tween().set_parallel()
-	tween.tween_property(self, "position:y", 0.0, 0.22).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "scale", Vector3.ONE, 0.35).set_delay(0.22) \
-			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	TowerKit.play_drop(self)
 
 
 ## Builds the tower's look under [param parent]; the placement ghost reuses it.
@@ -64,17 +59,3 @@ static func build_model(parent: Node3D) -> void:
 	Toon.part(parent, Toon.cylinder(0.0, 0.62, 0.55, 4), ROOF, Vector3(0, 1.58, 0))
 	Toon.part(parent, Toon.cylinder(0.025, 0.025, 0.6, 6), WOOD, Vector3(0, 2.05, 0), false)
 	Toon.part(parent, Toon.box(Vector3(0.03, 0.22, 0.3)), BANNER, Vector3(0, 2.2, 0.16))
-
-
-func _pick_target() -> Goblin:
-	var best: Goblin = null
-	for child: Node in _raiders.get_children():
-		var raider := child as Goblin
-		if raider == null or not raider.alive:
-			continue
-		var offset := raider.global_position - global_position
-		if Vector2(offset.x, offset.z).length() > _range:
-			continue
-		if best == null or raider.progress > best.progress:
-			best = raider
-	return best

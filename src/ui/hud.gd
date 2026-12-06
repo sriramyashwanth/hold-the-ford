@@ -1,11 +1,12 @@
 class_name Hud
 extends CanvasLayer
-## The on-screen HUD: gold, lives and wave always visible; the archer and
-## start-wave buttons; short messages; the win and lose panel with restart
-## (design/game-brief.md, "Features"). It shows what it is told and reports
-## button presses as signals; it holds no game state.
+## The on-screen HUD: gold, lives and wave always visible; a button per tower
+## and the start-wave button; short messages; the win and lose panel with
+## restart (design/game-brief.md, "Features"). It shows what it is told and
+## reports button presses as signals; it holds no game state.
 
 signal archer_pressed
+signal stone_pressed
 signal start_wave_pressed
 signal restart_pressed
 
@@ -18,6 +19,7 @@ var _gold: Label
 var _lives: Label
 var _wave: Label
 var _archer: Button
+var _stone: Button
 var _start: Button
 var _message: Label
 var _end_panel: PanelContainer
@@ -47,9 +49,12 @@ func _ready() -> void:
 	bar.add_theme_constant_override("separation", 16)
 	_archer = _button(tr("Archer"))
 	_archer.pressed.connect(archer_pressed.emit)
+	_stone = _button(tr("Stone-thrower"))
+	_stone.pressed.connect(stone_pressed.emit)
 	_start = _button(tr("Start wave  [Space]"))
 	_start.pressed.connect(start_wave_pressed.emit)
 	bar.add_child(_archer)
+	bar.add_child(_stone)
 	bar.add_child(_start)
 	var bottom := _panel(bar)
 	root.add_child(bottom)
@@ -87,11 +92,13 @@ func _ready() -> void:
 	_end_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 
-## Shows the gold total; the archer button greys out when it cannot be paid.
-func set_gold(gold: int, archer_cost: int) -> void:
+## Shows the gold total; each tower button greys out when it cannot be paid.
+func set_gold(gold: int, archer_cost: int, stone_cost: int) -> void:
 	_gold.text = tr("Gold  %d") % gold
-	_archer.text = tr("Archer  %dg") % archer_cost
+	_archer.text = tr("[1] Archer  %dg") % archer_cost
 	_archer.disabled = gold < archer_cost
+	_stone.text = tr("[2] Stone-thrower  %dg") % stone_cost
+	_stone.disabled = gold < stone_cost
 
 
 ## Shows the lives remaining.
@@ -128,6 +135,7 @@ func show_end(won: bool, text: String) -> void:
 	_end_text.text = text
 	_end_panel.visible = true
 	_archer.disabled = true
+	_stone.disabled = true
 	_start.disabled = true
 
 

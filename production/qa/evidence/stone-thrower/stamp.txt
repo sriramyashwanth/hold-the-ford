@@ -1,0 +1,11 @@
+Reviewed-Content-Hash: src/game/towers/stone_thrower.gd 0ee5669bf8bf2f755013c9f47a056ee157943c17
+Reviewed-Content-Hash: src/game/towers/stone.gd f129b37d7238f48b33f84e43f4dabfe5be9702c1
+Reviewed-Content-Hash: src/game/towers/tower_kit.gd 2e7d0878a0b70e6eb55ee65e93ad275ce4d77271
+Reviewed-Content-Hash: src/game/towers/archer_tower.gd 622a71542cc4f9b5e75ea88fa5ad4c109214a435
+Reviewed-Content-Hash: src/game/placement/tower_placer.gd c30f5f66d363ca687cccb6e0607a4d1ab47c76ff
+Reviewed-Content-Hash: src/game/raiders/goblin.gd 7ab4f21e98d5d1912d3124dd17b3870797c0505f
+Reviewed-Content-Hash: src/ui/hud.gd 1e68cebb4b7a923a15f2dd734a48f192bc02a8ce
+Reviewed-Content-Hash: src/game/main.gd df70c8b72666fe4a133b0d9bcae7d1dbf8845651
+Reviewed-Content-Hash: src/systems/combat/combat_rules.gd ca385c2258109777fa761a64f288a442d5e37ee1
+Reviewed-Content-Hash: src/data/ford_tuning.gd 6fd46b0ffd17388cfe1640d0c05ddbefb7534f05
+Reviewed-Content-Hash: assets/data/ford_tuning.tres 9f7e88185e75dd57f74df9b2cb01e0bf6b469e1e

@@ -1,19 +1,24 @@
 class_name TowerPlacer
 extends Node3D
-## Places archer towers with the mouse: while active, a ghost tower, its range
-## ring and its price follow the pointer over the ground; left-click places it
-## if the spot is open and affordable, right-click or Esc cancels
+## Places towers with the mouse: while active, a ghost of the chosen tower, its
+## range ring and its price follow the pointer over the ground; left-click
+## places it if the spot is open and affordable, right-click or Esc cancels
 ## (design/game-brief.md, "Features": range circle and price preview, snap-and-
 ## thud placement).
 
 ## Emitted after a tower is placed and paid for.
-signal placed(tower: ArcherTower)
+signal placed(tower: Node3D)
+
+## The towers the player can build.
+enum Kind { ARCHER, STONE }
 
 const OK_COLOR := Color(0.85, 1.0, 0.85, 0.28)
 const BAD_COLOR := Color(1.0, 0.3, 0.25, 0.32)
 
 ## True while the player is choosing where to place a tower.
 var active := false
+## The tower being placed.
+var kind := Kind.ARCHER
 
 var _camera: Camera3D
 var _map: FordMap
@@ -22,10 +27,12 @@ var _purse: GoldPurse
 var _towers: Node3D
 var _raiders: Node3D
 var _effects: Node3D
+var _disc: MeshInstance3D
+var _rim: MeshInstance3D
 var _disc_mat: StandardMaterial3D
+var _models := {}
 var _price: Label3D
 var _spot := Vector3.ZERO
-var _spot_ok := false
 
 
 ## Injects everything placement needs.
@@ -42,26 +49,30 @@ func setup(camera: Camera3D, map: FordMap, tuning: FordTuning, purse: GoldPurse,
 
 func _ready() -> void:
 	visible = false
-	var disc := MeshInstance3D.new()
-	disc.mesh = Toon.cylinder(_tuning.archer_range, _tuning.archer_range, 0.02, 48)
+	# A unit-radius disc and rim, scaled to the chosen tower's range.
+	_disc = MeshInstance3D.new()
+	_disc.mesh = Toon.cylinder(1.0, 1.0, 0.02, 48)
 	_disc_mat = Toon.ghost(OK_COLOR)
-	disc.material_override = _disc_mat
-	disc.position.y = 0.06
-	add_child(disc)
-	var rim := MeshInstance3D.new()
+	_disc.material_override = _disc_mat
+	_disc.position.y = 0.06
+	add_child(_disc)
+	_rim = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = _tuning.archer_range - 0.05
-	torus.outer_radius = _tuning.archer_range
+	torus.inner_radius = 0.985
+	torus.outer_radius = 1.0
 	torus.ring_segments = 8
 	torus.rings = 64
-	rim.mesh = torus
-	rim.material_override = Toon.ghost(Color(1, 1, 1, 0.8))
-	rim.position.y = 0.07
-	rim.scale.y = 0.2
-	add_child(rim)
-	var model := Node3D.new()
-	add_child(model)
-	ArcherTower.build_model(model)
+	_rim.mesh = torus
+	_rim.material_override = Toon.ghost(Color(1, 1, 1, 0.8))
+	_rim.position.y = 0.07
+	add_child(_rim)
+	var archer := Node3D.new()
+	add_child(archer)
+	ArcherTower.build_model(archer)
+	var stone := Node3D.new()
+	add_child(stone)
+	StoneThrower.build_model(stone)
+	_models = { Kind.ARCHER: archer, Kind.STONE: stone }
 	_price = Label3D.new()
 	_price.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_price.no_depth_test = true
@@ -72,11 +83,27 @@ func _ready() -> void:
 	add_child(_price)
 
 
-## Starts choosing a spot for a new archer tower.
-func begin() -> void:
+## Gold cost of a tower of [param tower_kind].
+func cost_of(tower_kind: Kind) -> int:
+	return _tuning.stone_cost if tower_kind == Kind.STONE else _tuning.archer_cost
+
+
+## Range in metres of a tower of [param tower_kind].
+func range_of(tower_kind: Kind) -> float:
+	return _tuning.stone_range if tower_kind == Kind.STONE else _tuning.archer_range
+
+
+## Starts choosing a spot for a new tower of [param tower_kind].
+func begin(tower_kind: Kind) -> void:
+	kind = tower_kind
 	active = true
 	visible = true
-	_price.text = "%dg" % _tuning.archer_cost
+	for k: Kind in _models:
+		(_models[k] as Node3D).visible = k == kind
+	var r := range_of(kind)
+	_disc.scale = Vector3(r, 1, r)
+	_rim.scale = Vector3(r, 0.2 / r, r)
+	_price.text = "%dg" % cost_of(kind)
 	_refresh()
 
 
@@ -94,18 +121,26 @@ func preview_at(point: Vector3) -> void:
 	_refresh()
 
 
-## Places and pays for a tower at [param point] if the spot is open and the
-## gold is there. Returns true when a tower was placed.
-func place_at(point: Vector3) -> bool:
+## Places and pays for a tower of [param tower_kind] at [param point] if the
+## spot is open and the gold is there. Returns true when a tower was placed.
+func place_at(point: Vector3, tower_kind: Kind) -> bool:
 	var spot := Vector3(point.x, 0, point.z)
-	if not _can_place(spot) or not _purse.spend(_tuning.archer_cost):
+	if not _can_place(spot) or not _purse.spend(cost_of(tower_kind)):
 		return false
-	var tower := ArcherTower.new()
-	tower.setup(_tuning.archer_range, _tuning.archer_interval, _tuning.archer_damage,
-			_tuning.arrow_speed, _raiders, _effects)
+	var tower: Node3D
+	if tower_kind == Kind.STONE:
+		var thrower := StoneThrower.new()
+		thrower.setup(_tuning.stone_range, _tuning.stone_interval, _tuning.stone_damage,
+				_tuning.stone_splash, _tuning.stone_flight, _raiders, _effects)
+		tower = thrower
+	else:
+		var archer := ArcherTower.new()
+		archer.setup(_tuning.archer_range, _tuning.archer_interval, _tuning.archer_damage,
+				_tuning.arrow_speed, _raiders, _effects)
+		tower = archer
 	_towers.add_child(tower)
 	tower.position = spot
-	tower.drop()
+	TowerKit.play_drop(tower)
 	placed.emit(tower)
 	return true
 
@@ -121,7 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var button := (event as InputEventMouseButton).button_index
 		if button == MOUSE_BUTTON_LEFT:
 			var ground: Variant = _ground_point((event as InputEventMouseButton).position)
-			if ground != null and place_at(ground):
+			if ground != null and place_at(ground, kind):
 				cancel()
 			get_viewport().set_input_as_handled()
 		elif button == MOUSE_BUTTON_RIGHT:
@@ -145,7 +180,6 @@ func _can_place(spot: Vector3) -> bool:
 
 
 func _refresh() -> void:
-	_spot_ok = _can_place(_spot) and _purse.can_afford(_tuning.archer_cost)
-	_disc_mat.albedo_color = OK_COLOR if _spot_ok else BAD_COLOR
-	_price.modulate = Color(1, 0.9, 0.4) if _purse.can_afford(_tuning.archer_cost) \
-			else Color(1, 0.4, 0.35)
+	var affordable := _purse.can_afford(cost_of(kind))
+	_disc_mat.albedo_color = OK_COLOR if _can_place(_spot) and affordable else BAD_COLOR
+	_price.modulate = Color(1, 0.9, 0.4) if affordable else Color(1, 0.4, 0.35)
