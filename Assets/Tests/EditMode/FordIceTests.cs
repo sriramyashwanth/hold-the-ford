@@ -15,6 +15,39 @@ namespace HoldTheFord.Tests
         private const float Tolerance = 0.0001f;
 
         [Test]
+        public void Strength_StaysFullUntilTheLastHalfSecond()
+        {
+            // Arrange
+            var ice = new FordIce();
+            ice.Freeze(FreezeTime);
+
+            // Act
+            var start = ice.Strength;
+            ice.Tick(FreezeTime - 0.5f);
+            var fadeStarts = ice.Strength;
+            ice.Tick(0.25f);
+            var halfway = ice.Strength;
+            ice.Tick(1f);
+            var thawed = ice.Strength;
+
+            // Assert
+            Assert.That(start, Is.EqualTo(1f));
+            Assert.That(fadeStarts, Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(halfway, Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(thawed, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void NewFord_HasNoIceToShow()
+        {
+            // Arrange / Act
+            var ice = new FordIce();
+
+            // Assert
+            Assert.That(ice.Strength, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void NewFord_IsNotFrozen()
         {
             // Arrange

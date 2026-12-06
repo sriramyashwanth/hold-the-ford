@@ -41,6 +41,7 @@ namespace HoldTheFord.Game
     ///   --speed=&lt;x&gt;    game speed multiplier
     ///   --wave=&lt;n&gt;     start at wave n
     ///   --preview=&lt;1|2|3&gt; start placing that tower, its ghost by the ford (for screenshots)
+    ///   --freeze=&lt;s&gt;     freeze the ford for s seconds at the start (for screenshots of the ice)
     /// </summary>
     public sealed class FordGame : MonoBehaviour
     {
@@ -346,6 +347,9 @@ namespace HoldTheFord.Game
                     demo = true;
                 else if (arg.StartsWith("--preview=") && int.TryParse(arg.Substring(10), out var p))
                     preview = Mathf.Clamp(p, 1, 3);
+                else if (arg.StartsWith("--freeze=") &&
+                         float.TryParse(arg.Substring(9), NumberStyles.Float, CultureInfo.InvariantCulture, out var freeze))
+                    Map.IceState.Freeze(Mathf.Max(freeze, 0f));
             }
             if (startWave > 1)
             {

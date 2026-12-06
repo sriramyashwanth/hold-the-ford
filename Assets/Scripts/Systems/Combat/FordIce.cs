@@ -13,6 +13,15 @@ namespace HoldTheFord.Systems.Combat
         /// <summary>Seconds of ice left; 0 when thawed.</summary>
         public float TimeLeft { get; private set; }
 
+        /// <summary>Seconds over which the ice fades out at the end of a freeze (ford_map.gd).</summary>
+        public const float FadeTime = 0.5f;
+
+        /// <summary>
+        /// How solid the ice looks, 0 to 1: 1 until its last <see cref="FadeTime"/> seconds,
+        /// then down to 0 as it thaws. 0 when thawed.
+        /// </summary>
+        public float Strength => Math.Min(Math.Max(TimeLeft / FadeTime, 0f), 1f);
+
         /// <summary>True while the ford is frozen.</summary>
         public bool IsFrozen => TimeLeft > 0f;
 

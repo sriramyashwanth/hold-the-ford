@@ -22,8 +22,9 @@ namespace HoldTheFord.Game.Map
         private static readonly Color Water = new Color(0.2f, 0.5f, 0.86f);
         private static readonly Color FordColor = new Color(0.62f, 0.82f, 0.86f);
         private static readonly Color Ripple = new Color(0.92f, 0.97f, 1f);
-        private static readonly Color Ice = new Color(0.9f, 0.97f, 1f);
-        private static readonly Color IceCrack = new Color(0.55f, 0.8f, 0.95f);
+        private static readonly Color Ice = new Color(0.9f, 0.97f, 1f, 0.85f);
+        private static readonly Color IceCrack = new Color(0.55f, 0.8f, 0.95f, 0.9f);
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly Color Trunk = new Color(0.45f, 0.3f, 0.18f);
         private static readonly Color Leaves = new Color(0.2f, 0.46f, 0.22f);
         private static readonly Color Wall = new Color(0.9f, 0.82f, 0.62f);
@@ -57,6 +58,8 @@ namespace HoldTheFord.Game.Map
 
         private Toon _toon;
         private GameObject _iceSheet;
+        private Material _iceMaterial;
+        private Material _crackMaterial;
 
         /// <summary>The road's control points (Godot coordinates, z negated).</summary>
         public static IReadOnlyList<Vector3> RoadPoints() => new[]
@@ -79,13 +82,27 @@ namespace HoldTheFord.Game.Map
             BuildEntranceMarker();
         }
 
+        private void OnDestroy()
+        {
+            // The ice's see-through materials are its own (Toon.Ghost does not share).
+            if (_iceMaterial != null)
+                Destroy(_iceMaterial);
+            if (_crackMaterial != null)
+                Destroy(_crackMaterial);
+        }
+
         private void Update()
         {
             if (_iceSheet == null)
                 return;
             IceState.Tick(Time.deltaTime);
-            // Shown while frozen. Not ported yet: the half-second fade-out.
-            _iceSheet.SetActive(IceState.IsFrozen);
+            // Fade the sheet out over the ice's last half second. As in Godot, only
+            // the sheet fades: the cracks stay until the ice is gone.
+            var strength = IceState.Strength;
+            _iceSheet.SetActive(strength > 0f);
+            var c = Ice;
+            c.a = Ice.a * strength;
+            _iceMaterial.SetColor(BaseColor, c);
         }
 
         private void BuildGround()
@@ -126,12 +143,15 @@ namespace HoldTheFord.Game.Map
 
         private void BuildIce(float width, float z)
         {
-            // The frozen ford: a pale crackled sheet over the crossing, shown while frozen.
+            // The frozen ford: a pale, see-through, crackled sheet over the crossing,
+            // shown while frozen. Unlit and see-through, as Godot's Toon.ghost.
             // An unscaled parent, so the cracks are not stretched by the sheet's size.
             _iceSheet = new GameObject("Ice");
             _iceSheet.transform.SetParent(transform, false);
             _iceSheet.transform.localPosition = new Vector3(0, 0.1f, z);
-            _toon.Box(_iceSheet.transform, "Sheet", new Vector3(width + 0.2f, 0.06f, 3.4f), Ice, Vector3.zero, false, outline: false);
+            _iceMaterial = _toon.Ghost(Ice);
+            _toon.Part(_iceSheet.transform, "Sheet", _toon.Cube, _iceMaterial, Vector3.zero, new Vector3(width + 0.2f, 0.06f, 3.4f), false);
+            var crackMaterial = _crackMaterial = _toon.Ghost(IceCrack);
             var rng = new System.Random(11);
             for (var i = 0; i < 7; i++)
             {
@@ -139,7 +159,7 @@ namespace HoldTheFord.Game.Map
                 crack.SetParent(_iceSheet.transform, false);
                 crack.localPosition = new Vector3(Range(rng, -1f, 1f), 0.04f, Range(rng, -1.3f, 1.3f));
                 crack.localRotation = Quaternion.Euler(0, Range(rng, 0f, 180f), 0);
-                _toon.Box(crack, "Line", new Vector3(Range(rng, 0.6f, 1.6f), 0.02f, 0.04f), IceCrack, Vector3.zero, false, outline: false);
+                _toon.Part(crack, "Line", _toon.Cube, crackMaterial, Vector3.zero, new Vector3(Range(rng, 0.6f, 1.6f), 0.02f, 0.04f), false);
             }
             _iceSheet.SetActive(false);
         }
