@@ -12,8 +12,8 @@ namespace HoldTheFord.Game.Towers
     /// range follow the pointer over the ground; left-click places it if the spot is
     /// open and affordable, right-click or Esc cancels (design/game-brief.md,
     /// "Features": range circle, snap-and-thud placement).
-    /// Port of src/game/placement/tower_placer.gd. Not ported yet: the floating
-    /// price label (comes with the HUD).
+    /// Port of src/game/placement/tower_placer.gd. The price above the ghost is
+    /// drawn by the HUD from <see cref="Spot"/> and <see cref="Affordable"/>.
     /// </summary>
     public sealed class TowerPlacer : MonoBehaviour
     {
@@ -29,6 +29,16 @@ namespace HoldTheFord.Game.Towers
         public bool Active { get; private set; }
         /// <summary>The tower being placed.</summary>
         public TowerKind Kind { get; private set; }
+        /// <summary>Where the preview stands, on the ground.</summary>
+        public Vector3 Spot => _spot;
+        /// <summary>True when the tower being placed can be paid for.</summary>
+        public bool Affordable => _purse.CanAfford(CostOf(Kind));
+        /// <summary>
+        /// Asked with the pointer's screen position before a preview move or a click;
+        /// true means the pointer is over the HUD, so placement ignores it.
+        /// </summary>
+        public Func<Vector2, bool> PointerBlocked { get; set; }
+
         /// <summary>Every tower placed so far.</summary>
         public IReadOnlyList<Tower> Towers => _towers;
 
@@ -147,10 +157,19 @@ namespace HoldTheFord.Game.Towers
                 Cancel();
                 return;
             }
-            if (mouse == null || !GroundPoint(mouse.position.ReadValue(), out var ground))
+            if (mouse == null)
+                return;
+            var screen = mouse.position.ReadValue();
+            if (PointerBlocked != null && PointerBlocked(screen))
+                return;
+            // Follow the pointer only when it moves (Godot reacts to motion events),
+            // so a preview set by code stays put under a still mouse.
+            var moved = mouse.delta.ReadValue() != Vector2.zero;
+            var click = mouse.leftButton.wasPressedThisFrame;
+            if ((!moved && !click) || !GroundPoint(screen, out var ground))
                 return;
             PreviewAt(ground);
-            if (mouse.leftButton.wasPressedThisFrame && PlaceAt(ground, Kind))
+            if (click && PlaceAt(ground, Kind))
                 Cancel();
         }
 

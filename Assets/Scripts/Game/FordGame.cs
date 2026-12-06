@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using HoldTheFord.Data;
 using HoldTheFord.Game.CameraRig;
+using HoldTheFord.Game.Hud;
 using HoldTheFord.Game.Map;
 using HoldTheFord.Game.Raiders;
 using HoldTheFord.Game.Towers;
@@ -14,14 +15,16 @@ using HoldTheFord.Systems.Waves;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace HoldTheFord.Game
 {
     /// <summary>
     /// Hold the Ford's scene root: builds the light, the map and the camera, and
     /// runs the waves (design/game-brief.md, "Core loop" and "Goal &amp; fail state").
-    /// Port of src/game/main.gd. The HUD comes in a later slice, so messages go to
-    /// the log for now. Keys: 1 archer, 2 stone-thrower, 3 frost shrine, Space
+    /// Port of src/game/main.gd. Messages show on the HUD and go to the log. Keys
+    /// (or the HUD buttons): 1 archer, 2 stone-thrower, 3 frost shrine, Space
     /// starts the wave; towers can be placed in Build and Wave.
     ///
     /// Game states and transitions:
@@ -37,6 +40,7 @@ namespace HoldTheFord.Game
     ///   --demo         place one tower of each kind and start the first wave by itself
     ///   --speed=&lt;x&gt;    game speed multiplier
     ///   --wave=&lt;n&gt;     start at wave n
+    ///   --preview=&lt;1|2|3&gt; start placing that tower, its ghost by the ford (for screenshots)
     /// </summary>
     public sealed class FordGame : MonoBehaviour
     {
@@ -54,6 +58,8 @@ namespace HoldTheFord.Game
         [SerializeField] private Material unlitBase;
         [Tooltip("Base for see-through range discs and fading rings: a transparent URP Unlit material.")]
         [SerializeField] private Material ghostBase;
+        [Tooltip("The HUD's UI Toolkit panel: Assets/UI/HudPanel.asset.")]
+        [SerializeField] private PanelSettings hudPanel;
 
         private static readonly Color Sky = new Color(0.56f, 0.78f, 0.95f);
         private static readonly Color Ambient = new Color(0.62f, 0.72f, 0.8f);
@@ -74,6 +80,8 @@ namespace HoldTheFord.Game
         public WavePlan Plan { get; private set; }
         /// <summary>Places towers with the mouse.</summary>
         public TowerPlacer Placer { get; private set; }
+        /// <summary>The on-screen HUD.</summary>
+        public FordHud Hud { get; private set; }
 
         private readonly List<Raider> _raiders = new List<Raider>();
         private readonly HashSet<string> _kindsSeen = new HashSet<string>();
@@ -85,9 +93,9 @@ namespace HoldTheFord.Game
 
         private void Awake()
         {
-            if (tuning == null || litBase == null || unlitBase == null || ghostBase == null)
+            if (tuning == null || litBase == null || unlitBase == null || ghostBase == null || hudPanel == null)
             {
-                Debug.LogError("[FordGame] tuning, litBase, unlitBase and ghostBase must be assigned in the scene.");
+                Debug.LogError("[FordGame] tuning, litBase, unlitBase, ghostBase and hudPanel must be assigned in the scene.");
                 enabled = false;
                 return;
             }
@@ -122,7 +130,19 @@ namespace HoldTheFord.Game
                 Tuning = tuning, Map = Map, Raiders = _raiders, Effects = _effectRoot, Toon = _toon,
             });
 
-            Say($"Gold {Purse.Current}, lives {Lives.Current}, {Plan.WaveCount} waves. Press Space to start the wave.");
+            Hud = new GameObject("Hud").AddComponent<FordHud>();
+            Hud.transform.SetParent(transform, false);
+            Hud.Setup(hudPanel);
+            Hud.OnTowerPressed += TowerPressed;
+            Hud.OnStartWavePressed += StartWave;
+            Hud.OnRestartPressed += Restart;
+            Placer.PointerBlocked = Hud.IsOverHud;
+            Purse.OnGoldChanged += ShowGold;
+            Lives.OnLivesChanged += Hud.SetLives;
+            ShowGold(Purse.Current);
+            Hud.SetLives(Lives.Current);
+            Hud.SetWave(0, Plan.WaveCount);
+            Say(HudText.Opening);
         }
 
         private void Start() => RunDebugOptions();
@@ -159,7 +179,9 @@ namespace HoldTheFord.Game
             var wave = Plan.StartNextWave();
             _run.Start(Plan.Schedule(wave));
             State = GameState.Wave;
-            Say($"Wave {wave} of {Plan.WaveCount}: the war horn sounds!");
+            Hud.SetWave(wave, Plan.WaveCount);
+            Hud.SetStartEnabled(false);
+            Say($"Wave {wave}: the war horn sounds!");
         }
 
         /// <summary>Starts placing a tower of <paramref name="kind"/>, if the game is on and it is affordable.</summary>
@@ -169,7 +191,7 @@ namespace HoldTheFord.Game
                 return;
             if (!Purse.CanAfford(Placer.CostOf(kind)))
             {
-                Say("Not enough gold");
+                Say(HudText.NotEnoughGold);
                 return;
             }
             Placer.Begin(kind);
@@ -219,21 +241,22 @@ namespace HoldTheFord.Game
             if (Plan.HasNextWave)
             {
                 State = GameState.Build;
-                Say($"Wave {wave} cleared! +{bonus} gold (gold {Purse.Current}, lives {Lives.Current})");
+                Hud.SetStartEnabled(true);
+                Say($"Wave {wave} cleared! +{bonus} gold");
             }
             else
             {
                 State = GameState.Won;
-                Say($"The ford holds! {Lives.Current} lives left");
                 FreezeAll();
+                End(true, $"The ford holds! {Lives.Current} lives left");
             }
         }
 
         private void VillageFallen()
         {
             State = GameState.Lost;
-            Say($"The ford has fallen in wave {Plan.CurrentWave}");
             FreezeAll();
+            End(false, $"The ford has fallen in wave {Plan.CurrentWave}");
         }
 
         // Stops everything moving once the game is over (Godot disables processing).
@@ -252,7 +275,33 @@ namespace HoldTheFord.Game
                 behaviour.enabled = false;
         }
 
-        private static void Say(string message) => Debug.Log($"[FordGame] {message}");
+        private void Say(string message)
+        {
+            Debug.Log($"[FordGame] {message}");
+            Hud.ShowMessage(message);
+        }
+
+        private void End(bool won, string text)
+        {
+            Debug.Log($"[FordGame] {HudText.EndTitle(won)} {text}");
+            Hud.ShowEnd(won, text);
+        }
+
+        private void ShowGold(int gold) => Hud.SetGold(gold, tuning.ArcherCost, tuning.StoneCost, tuning.FrostCost);
+
+        private void LateUpdate()
+        {
+            // The price floats above the placement ghost, as Godot's Label3D did.
+            if (Placer.Active)
+                Hud.ShowPrice(Placer.CostOf(Placer.Kind), Placer.Affordable, Placer.Spot + Vector3.up * 3f, CameraRig.Camera);
+            else
+                Hud.HidePrice();
+        }
+
+        private static void Restart()
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
 
         private void BuildEnvironment()
         {
@@ -283,6 +332,7 @@ namespace HoldTheFord.Game
             var args = Environment.GetCommandLineArgs();
             var startWave = 1;
             var demo = false;
+            var preview = 0;
             foreach (var arg in args)
             {
                 if (arg.StartsWith("--speed=") &&
@@ -292,9 +342,19 @@ namespace HoldTheFord.Game
                     startWave = Mathf.Clamp(wave, 1, Plan.WaveCount);
                 else if (arg == "--demo")
                     demo = true;
+                else if (arg.StartsWith("--preview=") && int.TryParse(arg.Substring(10), out var p))
+                    preview = Mathf.Clamp(p, 1, 3);
             }
             if (startWave > 1)
+            {
                 Plan.SkipTo(startWave);
+                Hud.SetWave(startWave - 1, Plan.WaveCount);
+            }
+            if (preview > 0)
+            {
+                TowerPressed((TowerKind)(preview - 1));
+                Placer.PreviewAt(FordMap.G(3.3f, 0, -0.6f));
+            }
             if (demo)
                 RunDemo();
         }

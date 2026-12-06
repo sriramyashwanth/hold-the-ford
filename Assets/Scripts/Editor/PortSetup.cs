@@ -107,6 +107,48 @@ namespace HoldTheFord.Editor
         public const string UnlitBasePath = "Assets/Materials/ToonUnlit.mat";
         /// <summary>The transparent URP Unlit base for range discs and fading rings.</summary>
         public const string GhostBasePath = "Assets/Materials/ToonGhost.mat";
+        /// <summary>The UI Toolkit runtime theme the HUD panel uses.</summary>
+        public const string HudThemePath = "Assets/UI/HoldTheFordTheme.tss";
+        /// <summary>The HUD's UI Toolkit panel settings.</summary>
+        public const string HudPanelPath = "Assets/UI/HudPanel.asset";
+
+        /// <summary>
+        /// Creates the HUD's runtime theme (Unity's default) and its panel settings,
+        /// scaled from a 1280x720 reference as the Godot window was. Leaves existing
+        /// assets alone; fails if the panel has no theme, since it would not render.
+        /// </summary>
+        [MenuItem("Hold the Ford/Create HUD Panel")]
+        public static void CreateHudPanel()
+        {
+            EnsureFolder("Assets/UI");
+            if (!File.Exists(HudThemePath))
+            {
+                File.WriteAllText(HudThemePath, "@import url(\"unity-theme://default\");\n");
+                AssetDatabase.ImportAsset(HudThemePath);
+            }
+            var theme = Require<UnityEngine.UIElements.ThemeStyleSheet>(HudThemePath);
+            var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(HudPanelPath);
+            if (panel == null)
+            {
+                panel = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                panel.themeStyleSheet = theme;
+                panel.scaleMode = UnityEngine.UIElements.PanelScaleMode.ScaleWithScreenSize;
+                panel.referenceResolution = new Vector2Int(1280, 720);
+                panel.screenMatchMode = UnityEngine.UIElements.PanelScreenMatchMode.MatchWidthOrHeight;
+                panel.match = 0.5f;
+                AssetDatabase.CreateAsset(panel, HudPanelPath);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[PortSetup] HUD panel created: {HudPanelPath}");
+            }
+            else
+            {
+                Debug.Log($"[PortSetup] HUD panel already exists: {HudPanelPath}");
+            }
+            var saved = Require<UnityEngine.UIElements.PanelSettings>(HudPanelPath);
+            if (saved.themeStyleSheet == null)
+                throw new InvalidOperationException($"{HudPanelPath} has no theme; the HUD would not render");
+        }
+
         /// <summary>The game scene.</summary>
         public const string MainScenePath = "Assets/Scenes/Main.unity";
 
@@ -179,6 +221,7 @@ namespace HoldTheFord.Editor
             FillIfEmpty(so, "litBase", Require<Material>(LitBasePath));
             FillIfEmpty(so, "unlitBase", Require<Material>(UnlitBasePath));
             FillIfEmpty(so, "ghostBase", Require<Material>(GhostBasePath));
+            FillIfEmpty(so, "hudPanel", Require<UnityEngine.UIElements.PanelSettings>(HudPanelPath));
             so.ApplyModifiedPropertiesWithoutUndo();
             if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, MainScenePath))
                 throw new InvalidOperationException($"could not save {MainScenePath}");
@@ -187,7 +230,7 @@ namespace HoldTheFord.Editor
             var reopened = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(MainScenePath,
                 UnityEditor.SceneManagement.OpenSceneMode.Single);
             var saved = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<HoldTheFord.Game.FordGame>());
-            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase" })
+            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase", "hudPanel" })
             {
                 if (saved.FindProperty(name).objectReferenceValue == null)
                     throw new InvalidOperationException($"{MainScenePath}: FordGame.{name} is empty after saving");
@@ -216,6 +259,7 @@ namespace HoldTheFord.Editor
                 SetUpUrp();
                 ImportTuning();
                 CreateBaseMaterials();
+                CreateHudPanel();
                 CreateMainScene();
                 EditorApplication.Exit(0);
             }
