@@ -28,7 +28,7 @@ namespace HoldTheFord.Game.Towers
             _speed = speed;
             _aim = target.Position + AimLift;
             transform.position = from;
-            toon.Box(transform, "Shaft", new Vector3(0.035f, 0.035f, 0.5f), Shaft, Vector3.zero, false);
+            toon.Box(transform, "Shaft", new Vector3(0.035f, 0.035f, 0.5f), Shaft, Vector3.zero, false, outline: false);
             // The head leads: local +z faces the flight in Unity.
             toon.Box(transform, "Head", new Vector3(0.07f, 0.07f, 0.1f), Head, new Vector3(0, 0, 0.27f), false);
             Face();

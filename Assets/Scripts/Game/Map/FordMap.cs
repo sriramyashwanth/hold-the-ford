@@ -90,7 +90,7 @@ namespace HoldTheFord.Game.Map
 
         private void BuildGround()
         {
-            _toon.Box(transform, "Grass", new Vector3(36, 0.4f, 26), Grass, new Vector3(0, -0.2f, 0), false);
+            _toon.Box(transform, "Grass", new Vector3(36, 0.4f, 26), Grass, new Vector3(0, -0.2f, 0), false, outline: false);
             // Chunky rounded hills at the edges, clear of the road: (centre, radii).
             var hills = new[]
             {
@@ -101,25 +101,25 @@ namespace HoldTheFord.Game.Map
                 (G(4.5f, 0, 10.5f), new Vector3(3f, 0.8f, 2f)),
             };
             foreach (var (centre, radii) in hills)
-                _toon.Part(transform, "Hill", _toon.Sphere, Hill, centre, radii * 2f, false);
+                _toon.Part(transform, "Hill", _toon.Sphere, Hill, centre, radii * 2f, false, outline: false);
         }
 
         private void BuildRiver()
         {
             var width = FordGround.RiverXMax - FordGround.RiverXMin;
-            _toon.Box(transform, "River", new Vector3(width, 0.1f, 26), Water, new Vector3(0, -0.02f, 0), false);
+            _toon.Box(transform, "River", new Vector3(width, 0.1f, 26), Water, new Vector3(0, -0.02f, 0), false, outline: false);
             // Darker banks so the river edge reads.
             foreach (var x in new[] { FordGround.RiverXMin, FordGround.RiverXMax })
-                _toon.Box(transform, "Bank", new Vector3(0.25f, 0.12f, 26), Toon.Darkened(Earth, 0.2f), new Vector3(x, 0, 0), false);
+                _toon.Box(transform, "Bank", new Vector3(0.25f, 0.12f, 26), Toon.Darkened(Earth, 0.2f), new Vector3(x, 0, 0), false, outline: false);
             // The ford: a pale shallow crossing where the road meets the river.
             var crossing = Road.ClosestPoint(G(0, 0, 1));
             FordCenter = new Vector3(0, 0, crossing.z);
-            _toon.Box(transform, "Ford", new Vector3(width, 0.1f, 3f), FordColor, new Vector3(0, 0.01f, crossing.z), false);
+            _toon.Box(transform, "Ford", new Vector3(width, 0.1f, 3f), FordColor, new Vector3(0, 0.01f, crossing.z), false, outline: false);
             // Ripple stripes across the ford.
             for (var i = 0; i < 4; i++)
             {
                 var z = crossing.z - 1.2f + i * 0.8f;
-                _toon.Box(transform, "Ripple", new Vector3(width * 0.8f, 0.02f, 0.06f), Ripple, new Vector3(0, 0.07f, z), false);
+                _toon.Box(transform, "Ripple", new Vector3(width * 0.8f, 0.02f, 0.06f), Ripple, new Vector3(0, 0.07f, z), false, outline: false);
             }
             BuildIce(width, crossing.z);
         }
@@ -131,7 +131,7 @@ namespace HoldTheFord.Game.Map
             _iceSheet = new GameObject("Ice");
             _iceSheet.transform.SetParent(transform, false);
             _iceSheet.transform.localPosition = new Vector3(0, 0.1f, z);
-            _toon.Box(_iceSheet.transform, "Sheet", new Vector3(width + 0.2f, 0.06f, 3.4f), Ice, Vector3.zero, false);
+            _toon.Box(_iceSheet.transform, "Sheet", new Vector3(width + 0.2f, 0.06f, 3.4f), Ice, Vector3.zero, false, outline: false);
             var rng = new System.Random(11);
             for (var i = 0; i < 7; i++)
             {
@@ -139,7 +139,7 @@ namespace HoldTheFord.Game.Map
                 crack.SetParent(_iceSheet.transform, false);
                 crack.localPosition = new Vector3(Range(rng, -1f, 1f), 0.04f, Range(rng, -1.3f, 1.3f));
                 crack.localRotation = Quaternion.Euler(0, Range(rng, 0f, 180f), 0);
-                _toon.Box(crack, "Line", new Vector3(Range(rng, 0.6f, 1.6f), 0.02f, 0.04f), IceCrack, Vector3.zero, false);
+                _toon.Box(crack, "Line", new Vector3(Range(rng, 0.6f, 1.6f), 0.02f, 0.04f), IceCrack, Vector3.zero, false, outline: false);
             }
             _iceSheet.SetActive(false);
         }

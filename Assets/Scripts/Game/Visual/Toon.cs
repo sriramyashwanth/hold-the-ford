@@ -6,7 +6,8 @@ namespace HoldTheFord.Game.Visual
     /// Shared look helpers: flat-coloured matte parts (design/game-brief.md, "Look").
     /// Port of src/game/visual/toon.gd. Materials are copies of base materials
     /// held in the scene, so the shaders ship with the build.
-    /// Not ported yet: the inverted-hull outline pass (needs a URP outline shader).
+    /// Matte parts get the bold dark outline by default: a second material, the
+    /// inverted hull of Assets/Shaders/OutlineHull.shader.
     /// </summary>
     public sealed class Toon
     {
@@ -17,19 +18,22 @@ namespace HoldTheFord.Game.Visual
         private readonly Material _lit;
         private readonly Material _unlit;
         private readonly Material _ghost;
+        private readonly Material _outline;
         private Mesh _cube;
         private Mesh _sphere;
 
         /// <summary>
         /// Creates the helper from a URP Simple Lit base (<paramref name="lit"/>), a
-        /// URP Unlit base (<paramref name="unlit"/>) and a transparent URP Unlit base
-        /// (<paramref name="ghost"/>).
+        /// URP Unlit base (<paramref name="unlit"/>), a transparent URP Unlit base
+        /// (<paramref name="ghost"/>) and the outline hull material (<paramref name="outline"/>),
+        /// shared by every outlined part.
         /// </summary>
-        public Toon(Material lit, Material unlit, Material ghost)
+        public Toon(Material lit, Material unlit, Material ghost, Material outline)
         {
             _lit = lit;
             _unlit = unlit;
             _ghost = ghost;
+            _outline = outline;
         }
 
         /// <summary>
@@ -41,6 +45,29 @@ namespace HoldTheFord.Game.Visual
         {
             var mat = new Material(_ghost);
             mat.SetColor(BaseColor, color);
+            return mat;
+        }
+
+        private static readonly int OutlineWidth = Shader.PropertyToID("_OutlineWidth");
+        private readonly System.Collections.Generic.Dictionary<int, Material> _outlines =
+            new System.Collections.Generic.Dictionary<int, Material>();
+
+        // Godot grows the hull in the part's own space, so a part under a scaled node
+        // (trees 0.8-1.25, raider bodies 1.6, the stone-thrower 1.3) gets a thicker
+        // outline. Match that: the base width times the parent's scale, one shared
+        // material per millimetre of width.
+        private Material OutlineFor(Transform parent)
+        {
+            var scale = parent != null ? parent.lossyScale.x : 1f;
+            var baseWidth = _outline.GetFloat(OutlineWidth);
+            var key = Mathf.RoundToInt(baseWidth * Mathf.Abs(scale) * 1000f);
+            if (key == Mathf.RoundToInt(baseWidth * 1000f))
+                return _outline;
+            if (_outlines.TryGetValue(key, out var mat))
+                return mat;
+            mat = new Material(_outline) { name = $"Outline {key} mm" };
+            mat.SetFloat(OutlineWidth, key / 1000f);
+            _outlines[key] = mat;
             return mat;
         }
 
@@ -100,17 +127,21 @@ namespace HoldTheFord.Game.Visual
         /// <summary>
         /// Adds a part of <paramref name="mesh"/> coloured <paramref name="color"/> under
         /// <paramref name="parent"/> at local <paramref name="position"/>, scaled by
-        /// <paramref name="scale"/>, and returns it.
+        /// <paramref name="scale"/>, and returns it. Outlined unless <paramref name="outline"/>
+        /// is false (Godot's Toon.part).
         /// </summary>
         public GameObject Part(Transform parent, string name, Mesh mesh, Color color, Vector3 position, Vector3 scale,
-            bool castShadows = true)
+            bool castShadows = true, bool outline = true)
         {
-            return Part(parent, name, mesh, Matte(color), position, scale, castShadows);
+            return Part(parent, name, mesh, Matte(color), position, scale, castShadows, outline);
         }
 
-        /// <summary>As <see cref="Part(Transform,string,Mesh,Color,Vector3,Vector3,bool)"/>, with a given material.</summary>
+        /// <summary>
+        /// As <see cref="Part(Transform,string,Mesh,Color,Vector3,Vector3,bool,bool)"/>, with a given
+        /// material; not outlined unless <paramref name="outline"/> (glows, rings and ghosts are not).
+        /// </summary>
         public GameObject Part(Transform parent, string name, Mesh mesh, Material material, Vector3 position, Vector3 scale,
-            bool castShadows = true)
+            bool castShadows = true, bool outline = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -118,7 +149,10 @@ namespace HoldTheFord.Game.Visual
             go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            // A second material on a one-submesh mesh draws the mesh again: the hull.
+            renderer.sharedMaterials = outline && _outline != null
+                ? new[] { material, OutlineFor(parent) }
+                : new[] { material };
             renderer.shadowCastingMode = castShadows
                 ? UnityEngine.Rendering.ShadowCastingMode.On
                 : UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -126,9 +160,10 @@ namespace HoldTheFord.Game.Visual
         }
 
         /// <summary>A box part: Unity's cube scaled to <paramref name="size"/>.</summary>
-        public GameObject Box(Transform parent, string name, Vector3 size, Color color, Vector3 position, bool castShadows = true)
+        public GameObject Box(Transform parent, string name, Vector3 size, Color color, Vector3 position, bool castShadows = true,
+            bool outline = true)
         {
-            return Part(parent, name, Cube, color, position, size, castShadows);
+            return Part(parent, name, Cube, color, position, size, castShadows, outline);
         }
 
         /// <summary>Lightens <paramref name="color"/> toward white by <paramref name="amount"/> (Godot's lightened()).</summary>

@@ -58,6 +58,8 @@ namespace HoldTheFord.Game
         [SerializeField] private Material unlitBase;
         [Tooltip("Base for see-through range discs and fading rings: a transparent URP Unlit material.")]
         [SerializeField] private Material ghostBase;
+        [Tooltip("The dark inverted-hull outline: Assets/Materials/ToonOutline.mat.")]
+        [SerializeField] private Material outlineBase;
         [Tooltip("The HUD's UI Toolkit panel: Assets/UI/HudPanel.asset.")]
         [SerializeField] private PanelSettings hudPanel;
 
@@ -93,9 +95,9 @@ namespace HoldTheFord.Game
 
         private void Awake()
         {
-            if (tuning == null || litBase == null || unlitBase == null || ghostBase == null || hudPanel == null)
+            if (tuning == null || litBase == null || unlitBase == null || ghostBase == null || outlineBase == null || hudPanel == null)
             {
-                Debug.LogError("[FordGame] tuning, litBase, unlitBase, ghostBase and hudPanel must be assigned in the scene.");
+                Debug.LogError("[FordGame] tuning, litBase, unlitBase, ghostBase, outlineBase and hudPanel must be assigned in the scene.");
                 enabled = false;
                 return;
             }
@@ -105,7 +107,7 @@ namespace HoldTheFord.Game
             Lives.OnVillageFallen += VillageFallen;
 
             BuildEnvironment();
-            _toon = new Toon(litBase, unlitBase, ghostBase);
+            _toon = new Toon(litBase, unlitBase, ghostBase, outlineBase);
             Map = new GameObject("FordMap").AddComponent<FordMap>();
             Map.transform.SetParent(transform, false);
             Map.Build(_toon);

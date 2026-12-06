@@ -12,27 +12,59 @@ namespace HoldTheFord.Game.Visual
     {
         /// <summary>
         /// A capped frustum centred on its middle, <paramref name="height"/> tall;
-        /// a cone when <paramref name="top"/> is 0.
+        /// a cone when <paramref name="top"/> is 0. As Godot's CylinderMesh: the
+        /// sides are smooth (radial normals, tilted by the slope) and the caps flat,
+        /// so the outline hull pushed out along the normals stays closed.
         /// </summary>
         public static Mesh Frustum(float top, float bottom, float height, int segments)
         {
             var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
             var triangles = new List<int>();
             var half = height * 0.5f;
+            var rise = (bottom - top) / Mathf.Max(height, 0.0001f);
+            Vector3 Rim(float a, float r, float y) => new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+            Vector3 Out(float a) => new Vector3(Mathf.Cos(a), rise, Mathf.Sin(a)).normalized;
             for (var i = 0; i < segments; i++)
             {
                 var a0 = i * Mathf.PI * 2f / segments;
                 var a1 = (i + 1) * Mathf.PI * 2f / segments;
-                var b0 = new Vector3(Mathf.Cos(a0) * bottom, -half, Mathf.Sin(a0) * bottom);
-                var b1 = new Vector3(Mathf.Cos(a1) * bottom, -half, Mathf.Sin(a1) * bottom);
-                var t0 = new Vector3(Mathf.Cos(a0) * top, half, Mathf.Sin(a0) * top);
-                var t1 = new Vector3(Mathf.Cos(a1) * top, half, Mathf.Sin(a1) * top);
-                Quad(vertices, triangles, b0, t0, t1, b1);
-                Tri(vertices, triangles, new Vector3(0, -half, 0), b0, b1);
+                var b0 = Rim(a0, bottom, -half);
+                var b1 = Rim(a1, bottom, -half);
                 if (top > 0f)
-                    Tri(vertices, triangles, new Vector3(0, half, 0), t1, t0);
+                {
+                    var t0 = Rim(a0, top, half);
+                    var t1 = Rim(a1, top, half);
+                    Tri(vertices, normals, triangles, (b0, Out(a0)), (t0, Out(a0)), (t1, Out(a1)));
+                    Tri(vertices, normals, triangles, (b0, Out(a0)), (t1, Out(a1)), (b1, Out(a1)));
+                    Tri(vertices, normals, triangles, (new Vector3(0, half, 0), Vector3.up), (t1, Vector3.up), (t0, Vector3.up));
+                }
+                else
+                {
+                    // One triangle per side meeting at the tip: a quad here would
+                    // have a zero-area half and a zero normal at its rim corner.
+                    var tip = (new Vector3(0, half, 0), Out((a0 + a1) * 0.5f));
+                    Tri(vertices, normals, triangles, (b0, Out(a0)), tip, (b1, Out(a1)));
+                }
+                Tri(vertices, normals, triangles, (new Vector3(0, -half, 0), Vector3.down), (b0, Vector3.down), (b1, Vector3.down));
             }
-            return Build(vertices, triangles, "Frustum");
+            var mesh = new Mesh { name = "Frustum" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void Tri(List<Vector3> v, List<Vector3> n, List<int> t, (Vector3 p, Vector3 n) a,
+            (Vector3 p, Vector3 n) b, (Vector3 p, Vector3 n) c)
+        {
+            foreach (var (p, normal) in new[] { a, b, c })
+            {
+                t.Add(v.Count);
+                v.Add(p);
+                n.Add(normal);
+            }
         }
 
         /// <summary>A triangular prism (a roof), <paramref name="size"/> wide, tall and deep, centred.</summary>

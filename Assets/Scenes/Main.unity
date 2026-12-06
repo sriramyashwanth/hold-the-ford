@@ -152,6 +152,7 @@ MonoBehaviour:
   litBase: {fileID: 2100000, guid: cb24ebf1034edd042aaa38968616fb4a, type: 2}
   unlitBase: {fileID: 2100000, guid: 49837e8a25666294296e88fd56e97f7f, type: 2}
   ghostBase: {fileID: 2100000, guid: 244ab5349e7031d41857d7f70a378c1f, type: 2}
+  outlineBase: {fileID: 2100000, guid: bd217063912e4274abdf0f99fab3dc8d, type: 2}
   hudPanel: {fileID: 11400000, guid: 52a2669c384bd8e42a413978043bcaaa, type: 2}
 --- !u!4 &551059654
 Transform:

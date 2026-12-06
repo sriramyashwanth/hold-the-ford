@@ -107,6 +107,8 @@ namespace HoldTheFord.Editor
         public const string UnlitBasePath = "Assets/Materials/ToonUnlit.mat";
         /// <summary>The transparent URP Unlit base for range discs and fading rings.</summary>
         public const string GhostBasePath = "Assets/Materials/ToonGhost.mat";
+        /// <summary>The outline hull material, on Assets/Shaders/OutlineHull.shader.</summary>
+        public const string OutlineBasePath = "Assets/Materials/ToonOutline.mat";
         /// <summary>The UI Toolkit runtime theme the HUD panel uses.</summary>
         public const string HudThemePath = "Assets/UI/HoldTheFordTheme.tss";
         /// <summary>The HUD's UI Toolkit panel settings.</summary>
@@ -152,7 +154,7 @@ namespace HoldTheFord.Editor
         /// <summary>The game scene.</summary>
         public const string MainScenePath = "Assets/Scenes/Main.unity";
 
-        /// <summary>Creates the three base materials if they are missing.</summary>
+        /// <summary>Creates the four base materials if they are missing.</summary>
         [MenuItem("Hold the Ford/Create Base Materials")]
         public static void CreateBaseMaterials()
         {
@@ -160,6 +162,7 @@ namespace HoldTheFord.Editor
             CreateMaterial(LitBasePath, "Universal Render Pipeline/Simple Lit");
             CreateMaterial(UnlitBasePath, "Universal Render Pipeline/Unlit");
             CreateGhostMaterial();
+            CreateMaterial(OutlineBasePath, "HoldTheFord/OutlineHull");
         }
 
         // URP Unlit set to Transparent / Alpha blend, the values the material
@@ -221,6 +224,7 @@ namespace HoldTheFord.Editor
             FillIfEmpty(so, "litBase", Require<Material>(LitBasePath));
             FillIfEmpty(so, "unlitBase", Require<Material>(UnlitBasePath));
             FillIfEmpty(so, "ghostBase", Require<Material>(GhostBasePath));
+            FillIfEmpty(so, "outlineBase", Require<Material>(OutlineBasePath));
             FillIfEmpty(so, "hudPanel", Require<UnityEngine.UIElements.PanelSettings>(HudPanelPath));
             so.ApplyModifiedPropertiesWithoutUndo();
             if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, MainScenePath))
@@ -230,7 +234,7 @@ namespace HoldTheFord.Editor
             var reopened = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(MainScenePath,
                 UnityEditor.SceneManagement.OpenSceneMode.Single);
             var saved = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<HoldTheFord.Game.FordGame>());
-            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase", "hudPanel" })
+            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase", "outlineBase", "hudPanel" })
             {
                 if (saved.FindProperty(name).objectReferenceValue == null)
                     throw new InvalidOperationException($"{MainScenePath}: FordGame.{name} is empty after saving");

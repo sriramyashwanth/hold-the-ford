@@ -40,7 +40,7 @@ namespace HoldTheFord.Game.Towers
             toon.Part(root, "Base", toon.Frustum(0.48f, 0.58f, 0.5f, 10), Stone, new Vector3(0, 0.25f, 0), Vector3.one);
             toon.Box(root, "Room", new Vector3(0.72f, 0.8f, 0.72f), ArcherWood, new Vector3(0, 0.9f, 0));
             toon.Part(root, "Roof", toon.Frustum(0f, 0.62f, 0.55f, 4), Roof, new Vector3(0, 1.58f, 0), Vector3.one);
-            toon.Part(root, "Pole", toon.Frustum(0.025f, 0.025f, 0.6f, 6), ArcherWood, new Vector3(0, 2.05f, 0), Vector3.one);
+            toon.Part(root, "Pole", toon.Frustum(0.025f, 0.025f, 0.6f, 6), ArcherWood, new Vector3(0, 2.05f, 0), Vector3.one, outline: false);
             toon.Box(root, "Banner", new Vector3(0.03f, 0.22f, 0.3f), Banner, new Vector3(0, 2.2f, 0.16f));
             return null;
         }
@@ -63,7 +63,7 @@ namespace HoldTheFord.Game.Towers
             toon.Box(arm, "Beam", new Vector3(0.09f, 0.09f, 1.2f), ThrowerWood, new Vector3(0, 0, 0.35f));
             toon.Part(arm, "Bucket", toon.Frustum(0.2f, 0.13f, 0.15f, 8), ThrowerWood, new Vector3(0, 0.08f, 0.9f), Vector3.one);
             toon.Part(arm, "Rock", toon.Sphere, Rock, new Vector3(0, 0.2f, 0.9f), Vector3.one * 0.3f);
-            toon.Part(parent, "Pole", toon.Frustum(0.025f, 0.025f, 0.7f, 6), ThrowerWood, new Vector3(0.42f, 1.05f, 0.3f), Vector3.one);
+            toon.Part(parent, "Pole", toon.Frustum(0.025f, 0.025f, 0.7f, 6), ThrowerWood, new Vector3(0.42f, 1.05f, 0.3f), Vector3.one, outline: false);
             toon.Box(parent, "Banner", new Vector3(0.03f, 0.22f, 0.3f), Banner, new Vector3(0.42f, 1.3f, 0.46f));
             return arm;
         }
@@ -88,7 +88,7 @@ namespace HoldTheFord.Game.Towers
             toon.Part(crystal, "Top", cone, glow, new Vector3(0, 0.15f, 0), Vector3.one);
             var bottom = toon.Part(crystal, "Bottom", cone, glow, new Vector3(0, -0.15f, 0), Vector3.one);
             bottom.transform.localRotation = Quaternion.Euler(180f, 0, 0);
-            toon.Part(root, "Pole", toon.Frustum(0.025f, 0.025f, 0.6f, 6), ShrineStone, new Vector3(0.5f, 0.6f, 0), Vector3.one);
+            toon.Part(root, "Pole", toon.Frustum(0.025f, 0.025f, 0.6f, 6), ShrineStone, new Vector3(0.5f, 0.6f, 0), Vector3.one, outline: false);
             toon.Box(root, "Banner", new Vector3(0.03f, 0.22f, 0.3f), Banner, new Vector3(0.5f, 0.8f, 0.16f));
             return crystal;
         }
