@@ -25,18 +25,21 @@ var _hp := 1.0
 var _max_hp := 1.0
 var _speed := 1.0
 var _ford_slow := 1.0
+var _frozen_slow := 1.0
 var _armor := 0.0
+var _chill := Chill.new()
 var _curve: Curve3D
 var _map: FordMap
 var _body: Node3D
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
+var _chill_ring: MeshInstance3D
 var _time := 0.0
 
 
 ## Injects the road to walk and the raider's stats.
 func setup(curve: Curve3D, map: FordMap, hp: int, speed: float, bounty_gold: int,
-		leak_cost: int, ford_slow: float, armor := 0) -> void:
+		leak_cost: int, ford_slow: float, frozen_slow: float, armor := 0) -> void:
 	_armor = float(armor)
 	_curve = curve
 	_map = map
@@ -46,11 +49,13 @@ func setup(curve: Curve3D, map: FordMap, hp: int, speed: float, bounty_gold: int
 	bounty = bounty_gold
 	lives_cost = leak_cost
 	_ford_slow = ford_slow
+	_frozen_slow = frozen_slow
 
 
 func _ready() -> void:
 	_build_body()
 	_build_health_bar()
+	_build_chill_ring()
 	position = _curve.sample_baked(0.0)
 
 
@@ -58,8 +63,13 @@ func _process(delta: float) -> void:
 	if not alive:
 		return
 	_time += delta
+	_chill.tick(delta)
+	_chill_ring.visible = _chill.is_active()
 	var wading := _map.is_in_ford(position)
-	progress += _speed * (_ford_slow if wading else 1.0) * delta
+	var mult := _chill.speed_multiplier()
+	if wading:
+		mult *= _map.ice.wading_multiplier(_ford_slow, _frozen_slow)
+	progress += _speed * mult * delta
 	var length := _curve.get_baked_length()
 	if progress >= length:
 		alive = false
@@ -74,6 +84,13 @@ func _process(delta: float) -> void:
 		rotation.y = atan2(dir.x, dir.z)
 	# Wading raiders sink into the shallows; walkers bob.
 	_body.position.y = (-0.14 if wading else 0.0) + absf(sin(_time * 9.0)) * 0.05
+
+
+## Slows the raider to [param multiplier] of its speed for [param duration]
+## seconds (see Chill: the strongest chill wins).
+func chill(multiplier: float, duration: float) -> void:
+	if alive:
+		_chill.apply(multiplier, duration)
 
 
 ## Deals [param amount] damage, reduced by armour unless the hit
@@ -111,6 +128,23 @@ func _build_body() -> void:
 	var club := Toon.part(_body, Toon.cylinder(0.05, 0.03, 0.4, 6), Color(0.4, 0.26, 0.14),
 			Vector3(0.22, 0.4, 0.08))
 	club.rotation.x = deg_to_rad(-30)
+
+
+func _build_chill_ring() -> void:
+	# A pale frost ring at the feet while chilled.
+	_chill_ring = MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.32
+	ring.outer_radius = 0.44
+	_chill_ring.mesh = ring
+	var mat := Toon.ghost(Color(0.5, 0.92, 1.0, 0.75))
+	mat.emission_enabled = true
+	mat.emission = Color(0.4, 0.85, 1.0)
+	_chill_ring.material_override = mat
+	_chill_ring.position.y = 0.05
+	_chill_ring.scale.y = 0.25
+	_chill_ring.visible = false
+	add_child(_chill_ring)
 
 
 func _build_health_bar() -> void:

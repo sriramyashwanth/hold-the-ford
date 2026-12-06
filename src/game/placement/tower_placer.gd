@@ -10,7 +10,7 @@ extends Node3D
 signal placed(tower: Node3D)
 
 ## The towers the player can build.
-enum Kind { ARCHER, STONE }
+enum Kind { ARCHER, STONE, FROST }
 
 const OK_COLOR := Color(0.85, 1.0, 0.85, 0.28)
 const BAD_COLOR := Color(1.0, 0.3, 0.25, 0.32)
@@ -72,7 +72,10 @@ func _ready() -> void:
 	var stone := Node3D.new()
 	add_child(stone)
 	StoneThrower.build_model(stone)
-	_models = { Kind.ARCHER: archer, Kind.STONE: stone }
+	var frost := Node3D.new()
+	add_child(frost)
+	FrostShrine.build_model(frost)
+	_models = { Kind.ARCHER: archer, Kind.STONE: stone, Kind.FROST: frost }
 	_price = Label3D.new()
 	_price.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_price.no_depth_test = true
@@ -85,12 +88,22 @@ func _ready() -> void:
 
 ## Gold cost of a tower of [param tower_kind].
 func cost_of(tower_kind: Kind) -> int:
-	return _tuning.stone_cost if tower_kind == Kind.STONE else _tuning.archer_cost
+	match tower_kind:
+		Kind.STONE:
+			return _tuning.stone_cost
+		Kind.FROST:
+			return _tuning.frost_cost
+	return _tuning.archer_cost
 
 
 ## Range in metres of a tower of [param tower_kind].
 func range_of(tower_kind: Kind) -> float:
-	return _tuning.stone_range if tower_kind == Kind.STONE else _tuning.archer_range
+	match tower_kind:
+		Kind.STONE:
+			return _tuning.stone_range
+		Kind.FROST:
+			return _tuning.frost_range
+	return _tuning.archer_range
 
 
 ## Starts choosing a spot for a new tower of [param tower_kind].
@@ -128,16 +141,23 @@ func place_at(point: Vector3, tower_kind: Kind) -> bool:
 	if not _can_place(spot) or not _purse.spend(cost_of(tower_kind)):
 		return false
 	var tower: Node3D
-	if tower_kind == Kind.STONE:
-		var thrower := StoneThrower.new()
-		thrower.setup(_tuning.stone_range, _tuning.stone_interval, _tuning.stone_damage,
-				_tuning.stone_splash, _tuning.stone_flight, _raiders, _effects)
-		tower = thrower
-	else:
-		var archer := ArcherTower.new()
-		archer.setup(_tuning.archer_range, _tuning.archer_interval, _tuning.archer_damage,
-				_tuning.arrow_speed, _raiders, _effects)
-		tower = archer
+	match tower_kind:
+		Kind.STONE:
+			var thrower := StoneThrower.new()
+			thrower.setup(_tuning.stone_range, _tuning.stone_interval, _tuning.stone_damage,
+					_tuning.stone_splash, _tuning.stone_flight, _raiders, _effects)
+			tower = thrower
+		Kind.FROST:
+			var shrine := FrostShrine.new()
+			shrine.setup(_tuning.frost_range, _tuning.frost_interval, _tuning.frost_damage,
+					_tuning.frost_slow, _tuning.frost_slow_time, _tuning.freeze_time,
+					_tuning.freeze_reach, _map, _raiders, _effects)
+			tower = shrine
+		_:
+			var archer := ArcherTower.new()
+			archer.setup(_tuning.archer_range, _tuning.archer_interval, _tuning.archer_damage,
+					_tuning.arrow_speed, _raiders, _effects)
+			tower = archer
 	_towers.add_child(tower)
 	tower.position = spot
 	TowerKit.play_drop(tower)

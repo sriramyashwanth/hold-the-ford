@@ -19,6 +19,18 @@ static func pick_furthest(raiders: Node, origin: Vector3, range_m: float) -> Gob
 	return best
 
 
+## Every living raider under [param raiders] within [param range_m] of
+## [param origin], measured on the ground.
+static func all_in_range(raiders: Node, origin: Vector3, range_m: float) -> Array[Goblin]:
+	var found: Array[Goblin] = []
+	for child: Node in raiders.get_children():
+		var raider := child as Goblin
+		if raider != null and raider.alive \
+				and CombatRules.in_blast(origin, range_m, raider.global_position):
+			found.append(raider)
+	return found
+
+
 ## Plays the drop-and-thud landing on a tower just placed at ground level.
 static func play_drop(tower: Node3D) -> void:
 	tower.position.y = 1.4

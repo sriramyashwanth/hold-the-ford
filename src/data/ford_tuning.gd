@@ -32,6 +32,22 @@ extends Resource
 ## Seconds a stone is in the air; fast raiders outrun it.
 @export var stone_flight := 0.9
 
+@export_group("Frost shrine")
+@export var frost_cost := 75
+## Range in metres.
+@export var frost_range := 2.3
+## Seconds between pulses.
+@export var frost_interval := 2.5
+@export var frost_damage := 3
+## Speed multiplier while chilled.
+@export var frost_slow := 0.5
+## Seconds a chill lasts.
+@export var frost_slow_time := 2.0
+## Seconds the ford stays frozen after a pulse reaches it.
+@export var freeze_time := 3.5
+## How far past its range a shrine still reaches the ford's centre, metres.
+@export var freeze_reach := 0.5
+
 @export_group("Goblin")
 @export var goblin_hp := 30
 ## Damage removed from each non-stone hit (see CombatRules).
@@ -46,6 +62,8 @@ extends Resource
 @export_group("Ford")
 ## Speed multiplier while wading the ford.
 @export var ford_slow := 0.55
+## Speed multiplier while wading the frozen ford.
+@export var ford_frozen_slow := 0.25
 
 @export_group("Waves")
 ## Goblins per wave, in order.

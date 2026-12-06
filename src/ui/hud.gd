@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal archer_pressed
 signal stone_pressed
+signal frost_pressed
 signal start_wave_pressed
 signal restart_pressed
 
@@ -20,6 +21,7 @@ var _lives: Label
 var _wave: Label
 var _archer: Button
 var _stone: Button
+var _frost: Button
 var _start: Button
 var _message: Label
 var _end_panel: PanelContainer
@@ -51,10 +53,13 @@ func _ready() -> void:
 	_archer.pressed.connect(archer_pressed.emit)
 	_stone = _button(tr("Stone-thrower"))
 	_stone.pressed.connect(stone_pressed.emit)
+	_frost = _button(tr("Frost shrine"))
+	_frost.pressed.connect(frost_pressed.emit)
 	_start = _button(tr("Start wave  [Space]"))
 	_start.pressed.connect(start_wave_pressed.emit)
 	bar.add_child(_archer)
 	bar.add_child(_stone)
+	bar.add_child(_frost)
 	bar.add_child(_start)
 	var bottom := _panel(bar)
 	root.add_child(bottom)
@@ -93,12 +98,14 @@ func _ready() -> void:
 
 
 ## Shows the gold total; each tower button greys out when it cannot be paid.
-func set_gold(gold: int, archer_cost: int, stone_cost: int) -> void:
+func set_gold(gold: int, archer_cost: int, stone_cost: int, frost_cost: int) -> void:
 	_gold.text = tr("Gold  %d") % gold
 	_archer.text = tr("[1] Archer  %dg") % archer_cost
 	_archer.disabled = gold < archer_cost
 	_stone.text = tr("[2] Stone-thrower  %dg") % stone_cost
 	_stone.disabled = gold < stone_cost
+	_frost.text = tr("[3] Frost shrine  %dg") % frost_cost
+	_frost.disabled = gold < frost_cost
 
 
 ## Shows the lives remaining.
@@ -136,6 +143,7 @@ func show_end(won: bool, text: String) -> void:
 	_end_panel.visible = true
 	_archer.disabled = true
 	_stone.disabled = true
+	_frost.disabled = true
 	_start.disabled = true
 
 

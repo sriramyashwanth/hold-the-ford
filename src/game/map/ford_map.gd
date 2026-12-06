@@ -24,9 +24,23 @@ const THATCH := Color(0.8, 0.6, 0.25)
 
 ## The raiders' path, start (forest edge) to end (village), in map space.
 var road_curve: Curve3D
+## The ford's ice; frost shrines freeze it, wading raiders read it.
+var ice := FordIce.new()
+## Centre of the ford, where the road crosses the river.
+var ford_center := Vector3.ZERO
 
 ## Static obstacles as [position, radius] pairs: trees and huts.
 var _blockers: Array = []
+var _ice_sheet: MeshInstance3D
+var _ice_mat: StandardMaterial3D
+
+
+func _process(delta: float) -> void:
+	ice.tick(delta)
+	# Fade the ice out over its last half second.
+	var strength := clampf(ice.time_left() / 0.5, 0.0, 1.0)
+	_ice_sheet.visible = strength > 0.0
+	_ice_mat.albedo_color.a = 0.85 * strength
 
 
 ## Builds every piece of the map. Call once after adding the node to the tree.
@@ -108,12 +122,35 @@ func _build_river() -> void:
 		Toon.part(self, Toon.box(Vector3(0.25, 0.12, 26)), EARTH.darkened(0.2), Vector3(x, 0.0, 0), false)
 	# The ford: a pale shallow crossing where the road meets the river.
 	var crossing := road_curve.get_closest_point(Vector3(0, 0, 1))
+	ford_center = Vector3(0, 0, crossing.z)
 	Toon.part(self, Toon.box(Vector3(width, 0.1, 3.0)), FORD, Vector3(0, 0.01, crossing.z), false)
 	# Ripple stripes across the ford.
 	for i in 4:
 		var z := crossing.z - 1.2 + i * 0.8
 		Toon.part(self, Toon.box(Vector3(width * 0.8, 0.02, 0.06)), Color(0.92, 0.97, 1.0),
 				Vector3(0, 0.07, z), false)
+	_build_ice(width, crossing.z)
+
+
+func _build_ice(width: float, z: float) -> void:
+	# The frozen ford: a pale crackled sheet over the crossing, shown while frozen.
+	_ice_sheet = MeshInstance3D.new()
+	_ice_sheet.mesh = Toon.box(Vector3(width + 0.2, 0.06, 3.4))
+	_ice_mat = Toon.ghost(Color(0.9, 0.97, 1.0, 0.85))
+	_ice_sheet.material_override = _ice_mat
+	_ice_sheet.position = Vector3(0, 0.1, z)
+	_ice_sheet.visible = false
+	add_child(_ice_sheet)
+	# Crack lines, children of the sheet so they show and hide with it.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in 7:
+		var crack := MeshInstance3D.new()
+		crack.mesh = Toon.box(Vector3(rng.randf_range(0.6, 1.6), 0.02, 0.04))
+		crack.material_override = Toon.ghost(Color(0.55, 0.8, 0.95, 0.9))
+		crack.position = Vector3(rng.randf_range(-1.0, 1.0), 0.04, rng.randf_range(-1.3, 1.3))
+		crack.rotation.y = rng.randf_range(0.0, PI)
+		_ice_sheet.add_child(crack)
 
 
 func _build_road() -> void:

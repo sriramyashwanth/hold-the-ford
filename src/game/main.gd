@@ -1,5 +1,6 @@
 extends Node3D
-## Hold the Ford — first playable: one map, archer and stone-thrower towers, three goblin waves,
+## Hold the Ford — first playable: one map, archer, stone-thrower and frost shrine towers,
+## three goblin waves,
 ## gold and lives, win and lose (design/game-brief.md, "Core loop" and
 ## "Goal & fail state"). Builds the scene and wires the systems together.
 ##
@@ -18,7 +19,7 @@ extends Node3D
 ## assets/data/ford_tuning.tres.
 ##
 ## Debug run options, after `--` on the command line:
-##   --demo            place an archer and a stone-thrower and start wave 1 by itself
+##   --demo            place one tower of each kind and start wave 1 by itself
 ##   --speed=<x>       game speed multiplier
 ##   --shots=<dir>     save screenshots to <dir> during the demo, then quit
 
@@ -73,6 +74,7 @@ func _ready() -> void:
 	add_child(_hud)
 	_hud.archer_pressed.connect(_on_tower_pressed.bind(TowerPlacer.Kind.ARCHER))
 	_hud.stone_pressed.connect(_on_tower_pressed.bind(TowerPlacer.Kind.STONE))
+	_hud.frost_pressed.connect(_on_tower_pressed.bind(TowerPlacer.Kind.FROST))
 	_hud.start_wave_pressed.connect(_start_wave)
 	_hud.restart_pressed.connect(_restart)
 
@@ -113,6 +115,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_2:
 		_on_tower_pressed(TowerPlacer.Kind.STONE)
 		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_3:
+		_on_tower_pressed(TowerPlacer.Kind.FROST)
+		get_viewport().set_input_as_handled()
 
 
 func _start_wave() -> void:
@@ -131,7 +136,8 @@ func _spawn_goblin() -> void:
 	var goblin := Goblin.new()
 	var hp := roundi(tuning.goblin_hp * _plan.hp_multiplier(_plan.current_wave))
 	goblin.setup(_map.road_curve, _map, hp, tuning.goblin_speed, tuning.goblin_bounty,
-			tuning.goblin_lives_cost, tuning.ford_slow, tuning.goblin_armor)
+			tuning.goblin_lives_cost, tuning.ford_slow, tuning.ford_frozen_slow,
+			tuning.goblin_armor)
 	goblin.died.connect(_on_goblin_died)
 	goblin.leaked.connect(_on_goblin_leaked)
 	_raiders.add_child(goblin)
@@ -175,7 +181,7 @@ func _on_village_fallen() -> void:
 
 
 func _on_gold_changed(gold: int) -> void:
-	_hud.set_gold(gold, tuning.archer_cost, tuning.stone_cost)
+	_hud.set_gold(gold, tuning.archer_cost, tuning.stone_cost, tuning.frost_cost)
 
 
 func _on_tower_pressed(kind: TowerPlacer.Kind) -> void:
@@ -238,27 +244,31 @@ func _run_debug_options() -> void:
 
 
 func _run_demo(shots_dir: String) -> void:
-	var spots: Array[Vector3] = [
-		Vector3(-3.4, 0, -1.9), Vector3(3.3, 0, -0.6), Vector3(-4.0, 0, 2.2),
-		Vector3(4.6, 0, 4.6),
+	# One spot per tower: a frost shrine beside the ford (close enough to
+	# freeze it), a stone-thrower up the road, an archer past the river.
+	var plan: Array = [
+		[TowerPlacer.Kind.FROST, Vector3(-2.3, 0, 2.3)],
+		[TowerPlacer.Kind.STONE, Vector3(-3.4, 0, -1.9)],
+		[TowerPlacer.Kind.ARCHER, Vector3(3.3, 0, -0.6)],
 	]
 	await get_tree().process_frame
 	# The demo is a camera run, not a balance test: it starts with enough gold
 	# for one tower of each kind.
-	_purse.earn(_placer.cost_of(TowerPlacer.Kind.ARCHER)
-			+ _placer.cost_of(TowerPlacer.Kind.STONE) - _purse.current)
-	_placer.begin(TowerPlacer.Kind.STONE)
-	_placer.preview_at(spots[0])
-	await _shot(shots_dir, "05-placing-stone-thrower", 0.6)
+	var needed := 0
+	for step: Array in plan:
+		needed += _placer.cost_of(step[0])
+	_purse.earn(needed - _purse.current)
+	_placer.begin(TowerPlacer.Kind.FROST)
+	_placer.preview_at(plan[0][1])
+	await _shot(shots_dir, "08-placing-frost-shrine", 0.6)
 	_placer.cancel()
-	var kinds: Array[TowerPlacer.Kind] = [TowerPlacer.Kind.STONE, TowerPlacer.Kind.ARCHER]
-	for spot in spots:
-		if not kinds.is_empty() and _placer.place_at(spot, kinds[0]):
-			kinds.pop_front()
+	for step: Array in plan:
+		if not _placer.place_at(step[1], step[0]):
+			push_warning("Demo could not place %s at %s" % [step[0], step[1]])
 	_start_wave()
-	await _shot(shots_dir, "06-wave-1-advancing", 6.0)
-	for i in 10:
-		await _shot(shots_dir, "07-stones-%d" % i, 0.7)
+	await _shot(shots_dir, "09-wave-1-advancing", 15.0)
+	for i in 24:
+		await _shot(shots_dir, "10-frost-%02d" % i, 0.5)
 	if shots_dir != "":
 		get_tree().quit()
 
