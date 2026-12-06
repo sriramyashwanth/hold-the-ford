@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/game/main.gd" id="1_main"]
+[ext_resource type="Resource" path="res://assets/data/ford_tuning.tres" id="2_tuning"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+tuning = ExtResource("2_tuning")

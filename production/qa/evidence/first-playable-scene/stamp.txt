@@ -1,0 +1,12 @@
+Reviewed-Content-Hash: src/game/main.gd f777544e072ba3cb08cab9af76c4da1e5119c367
+Reviewed-Content-Hash: src/game/main.tscn ed5f513170985bae644fed694e1edba0cb4baf76
+Reviewed-Content-Hash: src/game/map/ford_map.gd b5019b4cc204f7feb3d56c24de37691acf755ff9
+Reviewed-Content-Hash: src/game/raiders/goblin.gd 4fc0d605533981f4049e6527afd7df20069b4709
+Reviewed-Content-Hash: src/game/towers/arrow.gd 465af426529ce4b4f87bc64821246454072cf907
+Reviewed-Content-Hash: src/game/towers/archer_tower.gd 13a3312de4bfa657b921bb1f7b8d83cc61ae93af
+Reviewed-Content-Hash: src/game/placement/tower_placer.gd e212e76f7bdbc9c0a684406155dc9d2d49646055
+Reviewed-Content-Hash: src/game/camera/ford_camera.gd 6b436c650092695e68ad0fd03d604a07fbc5903e
+Reviewed-Content-Hash: src/game/visual/toon.gd b83909d4fa0db8921a999d78f6a089e57ae558ae
+Reviewed-Content-Hash: src/ui/hud.gd 7505227944aceebc87c828bcda2b182297dbf0f6
+Reviewed-Content-Hash: src/data/ford_tuning.gd c585fa7df6f61e5380b938c5668ba02edf30ceef
+Reviewed-Content-Hash: assets/data/ford_tuning.tres f13afe03c7fa26698f2a90497e4220a3c2982490
