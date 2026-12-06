@@ -39,6 +39,9 @@ namespace HoldTheFord.Game.Towers
         /// </summary>
         public Func<Vector2, bool> PointerBlocked { get; set; }
 
+        /// <summary>The frame a right-click cancelled placement, or -1; the camera skips that press.</summary>
+        public int CancelPressFrame { get; private set; } = -1;
+
         /// <summary>Every tower placed so far.</summary>
         public IReadOnlyList<Tower> Towers => _towers;
 
@@ -151,8 +154,13 @@ namespace HoldTheFord.Game.Towers
                 return;
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
-            if ((mouse != null && mouse.rightButton.wasPressedThisFrame) ||
-                (keyboard != null && keyboard.escapeKey.wasPressedThisFrame))
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
+            {
+                CancelPressFrame = Time.frameCount;
+                Cancel();
+                return;
+            }
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
                 Cancel();
                 return;

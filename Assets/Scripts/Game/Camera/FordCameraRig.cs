@@ -25,6 +25,15 @@ namespace HoldTheFord.Game.CameraRig
         /// <summary>Current distance from the look point, in metres.</summary>
         public float Distance { get; private set; }
 
+        /// <summary>
+        /// Asked with the frame number when a drag button is pressed: true means that
+        /// press was used by something else (the tower placer's cancel), so it does
+        /// not pan. Checked in LateUpdate, after every Update has run.
+        /// </summary>
+        public System.Func<int, bool> PressClaimed { get; set; }
+
+        private readonly DragGate _drag = new DragGate();
+
         private FordTuning _tuning;
         private Rect _bounds;
 
@@ -69,7 +78,17 @@ namespace HoldTheFord.Game.CameraRig
                 Zoom(-ZoomStep);
             else if (scroll < 0f)
                 Zoom(ZoomStep);
-            if (mouse.rightButton.isPressed || mouse.middleButton.isPressed)
+        }
+
+        private void LateUpdate()
+        {
+            var mouse = Mouse.current;
+            if (_tuning == null || mouse == null)
+                return;
+            var held = mouse.rightButton.isPressed || mouse.middleButton.isPressed;
+            var pressed = mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame;
+            var claimed = pressed && PressClaimed != null && PressClaimed(Time.frameCount);
+            if (_drag.Step(pressed, held, claimed))
                 Pan(-mouse.delta.ReadValue() * (Distance * DragPanScale));
         }
 

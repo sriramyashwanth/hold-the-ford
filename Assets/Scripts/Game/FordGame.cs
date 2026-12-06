@@ -142,6 +142,8 @@ namespace HoldTheFord.Game
             Hud.OnStartWavePressed += StartWave;
             Hud.OnRestartPressed += Restart;
             Placer.PointerBlocked = Hud.IsOverHud;
+            // The right-click that cancels placement does not also start a pan.
+            CameraRig.PressClaimed = frame => frame == Placer.CancelPressFrame;
             Purse.OnGoldChanged += ShowGold;
             Lives.OnLivesChanged += Hud.SetLives;
             ShowGold(Purse.Current);
