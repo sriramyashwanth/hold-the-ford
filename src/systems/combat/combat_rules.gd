@@ -23,3 +23,22 @@ static func damage_after_armor(damage: float, armor: float, ignores_armor: bool)
 	if ignores_armor:
 		return damage
 	return maxf(damage * ARMOR_FLOOR, damage - armor)
+
+
+## The damage a hit finally deals: a [param warded] raider (near a shaman)
+## takes [param ward_multiplier] of it first, then armour applies unless the
+## hit [param ignores_armor].
+static func hit_damage(damage: float, armor: float, ignores_armor: bool, warded: bool,
+		ward_multiplier: float) -> float:
+	var hit := damage * ward_multiplier if warded else damage
+	return damage_after_armor(hit, armor, ignores_armor)
+
+
+## Returns true when [param point] is within [param aura] of any of the
+## [param shamans] (measured on the ground; the edge counts). The caller leaves
+## a shaman out of his own list: a shaman does not ward himself.
+static func is_warded(point: Vector3, shamans: Array[Vector3], aura: float) -> bool:
+	for shaman in shamans:
+		if in_blast(shaman, aura, point):
+			return true
+	return false

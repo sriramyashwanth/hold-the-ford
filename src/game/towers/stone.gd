@@ -1,7 +1,7 @@
 class_name Stone
 extends Node3D
-## A thrown stone: arcs to a fixed spot on the ground, then every raider within
-## the blast radius takes full damage, ignoring armour (design/game-brief.md,
+## A thrown stone: arcs to a fixed spot on the ground, then every ground raider
+## within the blast radius takes full damage, ignoring armour (design/game-brief.md,
 ## "Features": stone-thrower). It lands where its target was when thrown, so a
 ## fast raider can outrun it.
 
@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 func _land() -> void:
 	for child: Node in _raiders.get_children():
 		var raider := child as Raider
-		if raider != null and raider.alive \
+		if raider != null and raider.alive and not raider.flying \
 				and CombatRules.in_blast(_to, _radius, raider.global_position):
 			raider.take_damage(_damage, true)
 	set_process(false)

@@ -42,8 +42,29 @@ brute_armor = 6
 brute_speed = 0.72
 brute_bounty = 15
 brute_lives_cost = 1
+bat_hp = 36
+bat_armor = 0
+bat_speed = 1.36
+bat_bounty = 9
+bat_lives_cost = 1
+fly_height = 1.6
+shaman_hp = 80
+shaman_armor = 2
+shaman_speed = 0.84
+shaman_bounty = 18
+shaman_lives_cost = 1
+shaman_ward = 0.5
+shaman_aura = 1.7
+troll_hp = 1500
+troll_armor = 5
+troll_speed = 0.52
+troll_bounty = 150
+troll_lives_cost = 5
 raider_hints = {
+"bat": "Bat-riders fly straight over the river. Only Archers and Frost Shrines reach them.",
 "brute": "Armoured brute! Arrows barely scratch it. Stones crack armour.",
+"shaman": "A shaman wards the raiders around him: they take half damage. Bring him down first.",
+"troll": "THE WAR-TROLL! It costs 5 lives if it reaches the village.",
 "wolf": "Wolf-riders! Fast: stones land where they were. Arrows and frost catch them."
 }
 wave_groups = [{
@@ -68,6 +89,50 @@ wave_groups = [{
 "count": 3, "gap": 2.0, "kind": "brute", "wait": 1.0, "wave": 5
 }, {
 "count": 5, "gap": 0.7, "kind": "wolf", "wait": 1.5, "wave": 5
+}, {
+"count": 5, "gap": 1.2, "kind": "bat", "wait": 0.0, "wave": 6
+}, {
+"count": 8, "gap": 0.8, "kind": "goblin", "wait": 1.0, "wave": 6
+}, {
+"count": 4, "gap": 0.7, "kind": "wolf", "wait": 1.0, "wave": 6
+}, {
+"count": 4, "gap": 1.8, "kind": "brute", "wait": 0.0, "wave": 7
+}, {
+"count": 8, "gap": 0.6, "kind": "wolf", "wait": 1.0, "wave": 7
+}, {
+"count": 6, "gap": 1.0, "kind": "bat", "wait": 1.0, "wave": 7
+}, {
+"count": 6, "gap": 0.7, "kind": "goblin", "wait": 0.0, "wave": 8
+}, {
+"count": 1, "gap": 1.0, "kind": "shaman", "wait": 0.0, "wave": 8
+}, {
+"count": 6, "gap": 0.7, "kind": "goblin", "wait": 0.0, "wave": 8
+}, {
+"count": 3, "gap": 1.6, "kind": "brute", "wait": 1.0, "wave": 8
+}, {
+"count": 6, "gap": 0.9, "kind": "bat", "wait": 1.5, "wave": 8
+}, {
+"count": 10, "gap": 0.5, "kind": "wolf", "wait": 0.0, "wave": 9
+}, {
+"count": 1, "gap": 1.0, "kind": "shaman", "wait": 1.0, "wave": 9
+}, {
+"count": 5, "gap": 1.4, "kind": "brute", "wait": 0.0, "wave": 9
+}, {
+"count": 8, "gap": 0.8, "kind": "bat", "wait": 1.0, "wave": 9
+}, {
+"count": 1, "gap": 1.0, "kind": "shaman", "wait": 0.0, "wave": 9
+}, {
+"count": 12, "gap": 0.5, "kind": "goblin", "wait": 0.0, "wave": 10
+}, {
+"count": 2, "gap": 2.0, "kind": "shaman", "wait": 0.0, "wave": 10
+}, {
+"count": 6, "gap": 1.2, "kind": "brute", "wait": 0.0, "wave": 10
+}, {
+"count": 8, "gap": 0.5, "kind": "wolf", "wait": 1.0, "wave": 10
+}, {
+"count": 6, "gap": 0.7, "kind": "bat", "wait": 0.0, "wave": 10
+}, {
+"count": 1, "gap": 1.0, "kind": "troll", "wait": 3.0, "wave": 10
 }]
 wave_hp_growth = 0.07
 wave_bonus_base = 40

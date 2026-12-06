@@ -28,6 +28,11 @@ var road_curve: Curve3D
 var ice := FordIce.new()
 ## Centre of the ford, where the road crosses the river.
 var ford_center := Vector3.ZERO
+## Where flyers enter (the left edge, north of the road) and where they aim
+## (the end of the road, in the village); they fly straight between the two,
+## over the river and clear of the ford.
+var fly_start := Vector3(-17.5, 0, -7.5)
+var fly_end := Vector3.ZERO
 
 ## Static obstacles as [position, radius] pairs: trees and huts.
 var _blockers: Array = []
@@ -46,6 +51,7 @@ func _process(delta: float) -> void:
 ## Builds every piece of the map. Call once after adding the node to the tree.
 func build() -> void:
 	road_curve = _make_road_curve()
+	fly_end = road_curve.sample_baked(road_curve.get_baked_length())
 	_build_ground()
 	_build_river()
 	_build_road()

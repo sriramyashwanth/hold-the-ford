@@ -42,7 +42,8 @@ func _process(delta: float) -> void:
 	_cooldown -= delta
 	if _cooldown > 0.0:
 		return
-	var target := TowerKit.pick_furthest(_raiders, global_position, _range)
+	# Ground only: a lobbed stone cannot reach a flyer.
+	var target := TowerKit.pick_furthest(_raiders, global_position, _range, false)
 	if target == null:
 		return
 	# Aim at where the target is now: it may have moved on when the stone lands.

@@ -1,6 +1,7 @@
 extends Node3D
 ## Hold the Ford — first playable: one map, archer, stone-thrower and frost shrine towers,
-## five waves of goblins, wolf-riders and armoured brutes,
+## ten waves of goblins, wolf-riders, armoured brutes, bat-riders, shamans
+## and the war-troll,
 ## gold and lives, win and lose (design/game-brief.md, "Core loop" and
 ## "Goal & fail state"). Builds the scene and wires the systems together.
 ##
@@ -23,6 +24,8 @@ extends Node3D
 ##   --speed=<x>       game speed multiplier
 ##   --wave=<n>        start at wave n (the demo starts it by itself)
 ##   --shots=<dir>     save screenshots to <dir> during the demo, then quit
+##   --shot-gap=<s>    game seconds between demo screenshots (default 1)
+##   --shot-count=<n>  how many demo screenshots to take (default 24)
 
 enum State { BUILD, WAVE, WON, LOST }
 
@@ -97,6 +100,7 @@ func _process(delta: float) -> void:
 	_wave_time += delta
 	while not _spawns.is_empty() and float(_spawns[0]["time"]) <= _wave_time:
 		_spawn_raider(String(_spawns.pop_front()["kind"]))
+	_update_wards()
 	if _spawns.is_empty() and _alive_raiders() == 0:
 		_wave_cleared()
 
@@ -143,6 +147,26 @@ func _spawn_raider(kind: String) -> void:
 		_kinds_seen[kind] = true
 		if tuning.raider_hints.has(kind):
 			_hud.show_message(tr(String(tuning.raider_hints[kind])))
+
+
+## Marks every living raider inside a living shaman's ward
+## (design/game-brief.md, "Challenge": the shaman shields those near him).
+## Shamans themselves are never warded, not even by another shaman: he is
+## the one to bring down first.
+func _update_wards() -> void:
+	var shamans: Array[Vector3] = []
+	var others: Array[Raider] = []
+	for child: Node in _raiders.get_children():
+		var raider := child as Raider
+		if raider == null or not raider.alive:
+			continue
+		if raider.aura > 0.0:
+			shamans.append(raider.global_position)
+			raider.warded = false
+		else:
+			others.append(raider)
+	for raider in others:
+		raider.warded = CombatRules.is_warded(raider.global_position, shamans, tuning.shaman_aura)
 
 
 func _alive_raiders() -> int:
@@ -237,21 +261,27 @@ func _run_debug_options() -> void:
 	var args := OS.get_cmdline_user_args()
 	var shots_dir := ""
 	var start_wave := 1
+	var shot_gap := 1.0
+	var shot_count := 24
 	for arg: String in args:
 		if arg.begins_with("--speed="):
 			Engine.time_scale = maxf(arg.get_slice("=", 1).to_float(), 0.1)
 		elif arg.begins_with("--shots="):
 			shots_dir = arg.get_slice("=", 1)
+		elif arg.begins_with("--shot-gap="):
+			shot_gap = maxf(arg.get_slice("=", 1).to_float(), 0.1)
+		elif arg.begins_with("--shot-count="):
+			shot_count = maxi(arg.get_slice("=", 1).to_int(), 1)
 		elif arg.begins_with("--wave="):
 			start_wave = clampi(arg.get_slice("=", 1).to_int(), 1, _plan.wave_count())
 	if start_wave > 1:
 		_plan.skip_to(start_wave)
 		_hud.set_wave(start_wave - 1, _plan.wave_count())
 	if "--demo" in args:
-		_run_demo(shots_dir, start_wave)
+		_run_demo(shots_dir, start_wave, shot_gap, shot_count)
 
 
-func _run_demo(shots_dir: String, wave: int) -> void:
+func _run_demo(shots_dir: String, wave: int, shot_gap: float, shot_count: int) -> void:
 	# One spot per tower: a frost shrine beside the ford (close enough to
 	# freeze it), a stone-thrower up the road, an archer past the river.
 	var plan: Array = [
@@ -270,8 +300,8 @@ func _run_demo(shots_dir: String, wave: int) -> void:
 		if not _placer.place_at(step[1], step[0]):
 			push_warning("Demo could not place %s at %s" % [step[0], step[1]])
 	_start_wave()
-	for i in 24:
-		await _shot(shots_dir, "wave-%d-%02d" % [wave, i], 1.0)
+	for i in shot_count:
+		await _shot(shots_dir, "wave-%d-%02d" % [wave, i], shot_gap)
 	if shots_dir != "":
 		get_tree().quit()
 

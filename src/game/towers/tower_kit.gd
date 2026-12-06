@@ -3,18 +3,21 @@ extends RefCounted
 ## Helpers every tower shares: choosing a target and the placement landing.
 
 
-## The living raider under [param raiders] furthest along the road within
-## [param range_m] of [param origin] (measured on the ground), or null.
-static func pick_furthest(raiders: Node, origin: Vector3, range_m: float) -> Raider:
+## The living raider under [param raiders] furthest along its route (as a
+## share of the route, so flyers and walkers compare fairly) within
+## [param range_m] of [param origin], measured on the ground, or null.
+## Flyers are skipped unless [param include_air].
+static func pick_furthest(raiders: Node, origin: Vector3, range_m: float,
+		include_air := true) -> Raider:
 	var best: Raider = null
 	for child: Node in raiders.get_children():
 		var raider := child as Raider
-		if raider == null or not raider.alive:
+		if raider == null or not raider.alive or (raider.flying and not include_air):
 			continue
 		var offset := raider.global_position - origin
 		if Vector2(offset.x, offset.z).length() > range_m:
 			continue
-		if best == null or raider.progress > best.progress:
+		if best == null or raider.progress_ratio() > best.progress_ratio():
 			best = raider
 	return best
 
