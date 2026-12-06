@@ -1,7 +1,7 @@
 class_name FordTuning
 extends Resource
 ## Every gameplay number for Hold the Ford's first playable, edited in
-## assets/data/ford_tuning.tres. Starting values were carried over from the
+## src/data/ford_tuning.tres. Starting values were carried over from the
 ## web prototype's tuning, converted at 50 prototype units = 1 m.
 
 @export_group("Economy")

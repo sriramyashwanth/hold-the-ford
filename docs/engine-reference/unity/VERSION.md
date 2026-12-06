@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Engine Version** | Unity 6.3 LTS |
-| **Installed at pin time** | NOT DETERMINED — `/setup-engine` §3 probes the installed editor and records the result here. |
+| **Installed at pin time** | 6000.3.24f1 — same 6.3 LTS line as the pin (two patches behind 6000.3.26f1). Probed 2026-12-06 at `D:/Unity project files/6000.3.24f1/Editor/Unity.exe` (`-version`). Other editors present: 2021.3.35f1, 2021.3.4f1, 2023.2.20f1, 6000.0.23f1. |
 | **Release Date** | December 2025 |
 | **Latest editor on the pinned line** | 6000.3.26f1 (Oct 8, 2026) |
 | **Project Pinned** | 2026-02-13 |
