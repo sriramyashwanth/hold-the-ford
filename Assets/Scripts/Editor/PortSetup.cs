@@ -109,6 +109,8 @@ namespace HoldTheFord.Editor
         public const string GhostBasePath = "Assets/Materials/ToonGhost.mat";
         /// <summary>The outline hull material, on Assets/Shaders/OutlineHull.shader.</summary>
         public const string OutlineBasePath = "Assets/Materials/ToonOutline.mat";
+        /// <summary>The URP Simple Lit base with emission on, for glowing parts.</summary>
+        public const string GlowBasePath = "Assets/Materials/ToonGlow.mat";
         /// <summary>The UI Toolkit runtime theme the HUD panel uses.</summary>
         public const string HudThemePath = "Assets/UI/HoldTheFordTheme.tss";
         /// <summary>The HUD's UI Toolkit panel settings.</summary>
@@ -154,7 +156,7 @@ namespace HoldTheFord.Editor
         /// <summary>The game scene.</summary>
         public const string MainScenePath = "Assets/Scenes/Main.unity";
 
-        /// <summary>Creates the four base materials if they are missing.</summary>
+        /// <summary>Creates the five base materials if they are missing.</summary>
         [MenuItem("Hold the Ford/Create Base Materials")]
         public static void CreateBaseMaterials()
         {
@@ -163,6 +165,37 @@ namespace HoldTheFord.Editor
             CreateMaterial(UnlitBasePath, "Universal Render Pipeline/Unlit");
             CreateGhostMaterial();
             CreateMaterial(OutlineBasePath, "HoldTheFord/OutlineHull");
+            CreateGlowMaterial();
+        }
+
+        // Simple Lit with the _EMISSION keyword on, saved as an asset so the emissive
+        // variant ships (runtime copies of ToonLit would not have it in a build).
+        private static void CreateGlowMaterial()
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(GlowBasePath);
+            var created = mat == null;
+            if (created)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Simple Lit")
+                             ?? throw new InvalidOperationException("shader not found: Universal Render Pipeline/Simple Lit");
+                AssetDatabase.CreateAsset(new Material(shader), GlowBasePath);
+                mat = AssetDatabase.LoadAssetAtPath<Material>(GlowBasePath);
+            }
+            // URP's material import rewrites the keywords of a new material, so turn
+            // emission on once the asset exists, save, force a reimport, and check.
+            if (!mat.IsKeywordEnabled("_EMISSION"))
+            {
+                mat.SetColor("_EmissionColor", Color.white);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                mat.EnableKeyword("_EMISSION");
+                EditorUtility.SetDirty(mat);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(GlowBasePath, ImportAssetOptions.ForceUpdate);
+            }
+            var saved = AssetDatabase.LoadAssetAtPath<Material>(GlowBasePath);
+            if (saved == null || !saved.IsKeywordEnabled("_EMISSION"))
+                throw new InvalidOperationException($"{GlowBasePath} did not keep emission on after a reimport");
+            Debug.Log($"[PortSetup] material {(created ? "created" : "checked")}: {GlowBasePath} (Simple Lit, emission on)");
         }
 
         // URP Unlit set to Transparent / Alpha blend, the values the material
@@ -225,6 +258,7 @@ namespace HoldTheFord.Editor
             FillIfEmpty(so, "unlitBase", Require<Material>(UnlitBasePath));
             FillIfEmpty(so, "ghostBase", Require<Material>(GhostBasePath));
             FillIfEmpty(so, "outlineBase", Require<Material>(OutlineBasePath));
+            FillIfEmpty(so, "glowBase", Require<Material>(GlowBasePath));
             FillIfEmpty(so, "hudPanel", Require<UnityEngine.UIElements.PanelSettings>(HudPanelPath));
             so.ApplyModifiedPropertiesWithoutUndo();
             if (!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, MainScenePath))
@@ -234,7 +268,7 @@ namespace HoldTheFord.Editor
             var reopened = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(MainScenePath,
                 UnityEditor.SceneManagement.OpenSceneMode.Single);
             var saved = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<HoldTheFord.Game.FordGame>());
-            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase", "outlineBase", "hudPanel" })
+            foreach (var name in new[] { "tuning", "litBase", "unlitBase", "ghostBase", "outlineBase", "glowBase", "hudPanel" })
             {
                 if (saved.FindProperty(name).objectReferenceValue == null)
                     throw new InvalidOperationException($"{MainScenePath}: FordGame.{name} is empty after saving");

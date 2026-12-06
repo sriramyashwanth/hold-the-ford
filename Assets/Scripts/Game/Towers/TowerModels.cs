@@ -20,6 +20,8 @@ namespace HoldTheFord.Game.Towers
         private static readonly Color Slate = new Color(0.46f, 0.5f, 0.58f);
         private static readonly Color ShrineStone = new Color(0.62f, 0.65f, 0.72f);
         private static readonly Color Frost = new Color(0.5f, 0.91f, 1f);
+        private static readonly Color FrostGlow = new Color(0.35f, 0.85f, 1f);
+        private const float FrostGlowEnergy = 0.8f;
 
         /// <summary>The stone-thrower is drawn a little larger so its squat frame reads.</summary>
         public const float StoneModelScale = 1.3f;
@@ -83,10 +85,12 @@ namespace HoldTheFord.Game.Towers
             var crystal = new GameObject("Crystal").transform;
             crystal.SetParent(root, false);
             crystal.localPosition = new Vector3(0, 1.55f, 0);
-            var glow = toon.Flat(Frost);
+            // Lit frost with its own glow, and outlined, as Godot's Toon.material(FROST)
+            // with emission (0.35, 0.85, 1) at 0.8.
+            var glow = toon.Glowing(Frost, FrostGlow, FrostGlowEnergy);
             var cone = toon.Frustum(0f, 0.22f, 0.3f, 4);
-            toon.Part(crystal, "Top", cone, glow, new Vector3(0, 0.15f, 0), Vector3.one);
-            var bottom = toon.Part(crystal, "Bottom", cone, glow, new Vector3(0, -0.15f, 0), Vector3.one);
+            toon.Part(crystal, "Top", cone, glow, new Vector3(0, 0.15f, 0), Vector3.one, outline: true);
+            var bottom = toon.Part(crystal, "Bottom", cone, glow, new Vector3(0, -0.15f, 0), Vector3.one, outline: true);
             bottom.transform.localRotation = Quaternion.Euler(180f, 0, 0);
             toon.Part(root, "Pole", toon.Frustum(0.025f, 0.025f, 0.6f, 6), ShrineStone, new Vector3(0.5f, 0.6f, 0), Vector3.one, outline: false);
             toon.Box(root, "Banner", new Vector3(0.03f, 0.22f, 0.3f), Banner, new Vector3(0.5f, 0.8f, 0.16f));

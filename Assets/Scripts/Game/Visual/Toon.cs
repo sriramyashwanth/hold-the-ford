@@ -19,21 +19,50 @@ namespace HoldTheFord.Game.Visual
         private readonly Material _unlit;
         private readonly Material _ghost;
         private readonly Material _outline;
+        private readonly Material _glow;
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         private Mesh _cube;
         private Mesh _sphere;
 
         /// <summary>
         /// Creates the helper from a URP Simple Lit base (<paramref name="lit"/>), a
         /// URP Unlit base (<paramref name="unlit"/>), a transparent URP Unlit base
-        /// (<paramref name="ghost"/>) and the outline hull material (<paramref name="outline"/>),
-        /// shared by every outlined part.
+        /// (<paramref name="ghost"/>), the outline hull material (<paramref name="outline"/>),
+        /// shared by every outlined part, and a URP Simple Lit base with emission on
+        /// (<paramref name="glow"/>).
         /// </summary>
-        public Toon(Material lit, Material unlit, Material ghost, Material outline)
+        public Toon(Material lit, Material unlit, Material ghost, Material outline, Material glow)
         {
             _lit = lit;
             _unlit = unlit;
             _ghost = ghost;
             _outline = outline;
+            _glow = glow;
+        }
+
+        private readonly System.Collections.Generic.Dictionary<(Color, Color, float), Material> _glows =
+            new System.Collections.Generic.Dictionary<(Color, Color, float), Material>();
+
+        /// <summary>
+        /// A matte lit material of <paramref name="color"/> that also gives off
+        /// <paramref name="emission"/> at <paramref name="energy"/> (Godot's emission and
+        /// emission_energy_multiplier: the colour's linear value times the energy).
+        /// Shared per colour, emission and energy.
+        /// </summary>
+        public Material Glowing(Color color, Color emission, float energy)
+        {
+            var key = (color, emission, energy);
+            if (_glows.TryGetValue(key, out var cached))
+                return cached;
+            var mat = new Material(_glow);
+            mat.SetColor(BaseColor, color);
+            mat.SetFloat(Smoothness, 0.1f);
+            // _EmissionColor is an [HDR] colour: SetColor stores it as given, with no
+            // sRGB-to-linear step (measured: passing the sRGB form drew the crystal
+            // brighter than Godot's). So pass Godot's linear(emission) * energy.
+            mat.SetColor(EmissionColor, emission.linear * energy);
+            _glows[key] = mat;
+            return mat;
         }
 
         /// <summary>
